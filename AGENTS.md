@@ -29,3 +29,5 @@ The app uses React, TypeScript, and Vite. Install with `npm ci`; start with `npm
 
 ## Review and handoff
 Test prompt eligibility, skip, pause, repeated opening, answer feedback, and error exit. Summarize behavior changes, checks actually run, and remaining limits in the pull request. Team members own final product and release decisions.
+
+For iOS UI and Figma tasks, use the repository design skill listed in [SKILLS.md](SKILLS.md).

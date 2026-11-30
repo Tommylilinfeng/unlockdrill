@@ -23,12 +23,14 @@ function page(title, description) {
 // Landing pages: slug, valueProp and headline are plain single-quoted strings in landings.ts.
 const src = readFileSync(join(root, 'src/content/landings.ts'), 'utf8');
 const field = (block, name) => block.match(new RegExp(`${name}: '([^']*)'`))?.[1];
-const landings = src.split(/\n  \{\n/).slice(1).map(b => ({
+const landings = src.split(/\r?\n  \{\r?\n/).slice(1).map(b => ({
   slug: field(b, 'slug'), valueProp: field(b, 'valueProp'), headline: field(b, 'headline'),
 })).filter(l => l.slug && l.headline);
 if (landings.length === 0) throw new Error('static-routes: no landing pages found in landings.ts');
 
 const routes = [
+  ['join', 'Join the Field Notes Club · UnlockDrill'],
+  ['lesson', 'Reading and Writing lesson · UnlockDrill'],
   ...landings.map(l => [`for/${l.slug}`, `${l.valueProp}: UnlockDrill`, l.headline]),
   ['setup', 'Set it up on iPhone: UnlockDrill'],
   ['q', 'One question: UnlockDrill'],

@@ -1,0 +1,1 @@
+Use a Capacitor iOS target with a bundled Vite production build and local app origin. Keep the normal web build and its routes. Bundle the brand fonts in the native build and use the existing mascot icon. Use the installed Xcode toolchain, local guest data and Simulator. The optional Shortcut remains a separate user choice.

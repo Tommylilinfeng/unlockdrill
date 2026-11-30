@@ -1,0 +1,5 @@
+- [x] Research the reference interactions and record icon handoff.
+- [x] Implement native entry, home, journal, settings and guest/account screens.
+- [x] Implement the two subject lessons, short character motion and local persistence.
+- [x] Build, iterate in Simulator and capture final evidence.
+- [ ] Place the editable subject icons in the live Figma file and verify their rendering when writable access is available.

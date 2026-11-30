@@ -1,0 +1,197 @@
+import SwiftUI
+import WebKit
+
+enum Trail: String, Codable, CaseIterable, Identifiable {
+    case reading = "Reading and Writing", math = "Math"
+    var id: Self { self }
+    var guide: String { self == .math ? "Dot" : "Finch" }
+    var badge: String { self == .math ? "MathStamp" : "ReadingStamp" }
+    var tint: Color { self == .math ? Color(red: 0.48, green: 0.30, blue: 0.06) : .pine }
+    var wash: Color { self == .math ? .sand : .mintPaper }
+}
+
+struct Item: Codable, Identifiable {
+    struct Choice: Codable, Identifiable {
+        let key, text: String
+        var id: String { key }
+    }
+    let id, section, topic, prompt, answer, explanation: String
+    let choices: [Choice]
+    func text(for key: String) -> String { choices.first { $0.key == key }?.text ?? key }
+}
+
+struct TrailLesson: Identifiable {
+    let subject: Trail
+    let number: Int
+    let items: [Item]
+    var id: String { items.map(\.id).joined(separator: "+") }
+    var title: String {
+        if subject == .reading && number == 2 { return "Sentence mechanics" }
+        return items.first?.topic ?? subject.rawValue
+    }
+}
+
+struct Entry: Codable, Identifiable {
+    var id = UUID()
+    let subject: Trail
+    let ids: [String]
+    var picks: [String] = []
+    var date: Date?
+}
+
+struct Notebook: Codable {
+    var onboarded = false
+    var imported = false
+    var subject: Trail = .reading
+    var days = 3
+    var checkpoint: [String: Entry] = [:]
+    var finished: [Entry] = []
+    var oldScores: [String: String] = [:]
+}
+
+@MainActor
+final class TrailStore: ObservableObject {
+    static let key = "unlockdrill.native.notebook.v1"
+    private static let ownerKey = "unlockdrill.native.notebook.owner.v1"
+    private var storageKey: String
+    @Published var book: Notebook { didSet {
+        if let data = try? JSONEncoder().encode(book) { UserDefaults.standard.set(data, forKey: storageKey) }
+    }}
+    @Published var accountEmail: String?
+    @Published var accountReady = false
+    @Published var serviceAvailable = false
+    weak var web: WKWebView?
+    let bank: [Item]
+
+    init() {
+        storageKey = Self.key + (UserDefaults.standard.string(forKey: Self.ownerKey).map { "." + $0 } ?? "")
+        let data = UserDefaults.standard.data(forKey: storageKey)
+        book = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
+        if let url = Bundle.main.url(forResource: "questions.sat", withExtension: "json", subdirectory: "public"),
+           let bytes = try? Data(contentsOf: url), let items = try? JSONDecoder().decode([Item].self, from: bytes) {
+            bank = items
+        } else { bank = [] }
+    }
+
+    func lessons(_ subject: Trail) -> [TrailLesson] {
+        let first = ["sat-rw-003", "sat-rw-004"]
+        let items = bank.filter { $0.section == subject.rawValue }
+        let ordered = items.filter { first.contains($0.id) } + items.filter { !first.contains($0.id) }
+        return stride(from: 0, to: ordered.count, by: 2).map { i in
+            TrailLesson(subject: subject, number: i / 2 + 1, items: Array(ordered[i..<min(i + 2, ordered.count)]))
+        }
+    }
+
+    func current(_ subject: Trail) -> TrailLesson? {
+        let list = lessons(subject)
+        if let lesson = list.first(where: { book.checkpoint[$0.id] != nil }) { return lesson }
+        return list.first(where: { !completed($0) }) ?? list.first
+    }
+
+    func completed(_ lesson: TrailLesson) -> Bool {
+        book.finished.contains { $0.ids == lesson.items.map(\.id) }
+    }
+
+    func entries(_ entry: Entry) -> [Item] {
+        entry.ids.compactMap { id in bank.first { $0.id == id } }
+    }
+
+    func score(_ entry: Entry) -> Int {
+        zip(entries(entry), entry.picks).filter { $0.0.answer == $0.1 }.count
+    }
+
+    func pickUp(_ lesson: TrailLesson) -> Entry {
+        let ids = lesson.items.map(\.id)
+        if let entry = book.checkpoint[lesson.id], entry.ids == ids,
+           entry.picks.count < ids.count { return entry }
+        return Entry(subject: lesson.subject, ids: ids)
+    }
+
+    func save(_ entry: Entry) {
+        book.checkpoint[entry.ids.joined(separator: "+")] = entry
+    }
+
+    func finish(_ entry: Entry) {
+        guard entry.picks.count == entry.ids.count, !entry.ids.isEmpty,
+              !book.finished.contains(where: { $0.id == entry.id }) else { return }
+        var result = entry
+        result.date = Date()
+        var updated = book
+        updated.finished.insert(result, at: 0)
+        updated.checkpoint.removeValue(forKey: entry.ids.joined(separator: "+"))
+        book = updated
+    }
+
+    var practiceDays: Int {
+        let cal = Calendar.autoupdatingCurrent
+        guard let week = cal.dateInterval(of: .weekOfYear, for: Date()) else { return 0 }
+        return Set(book.finished.compactMap(\.date).filter { week.contains($0) }.map { cal.startOfDay(for: $0) }).count
+    }
+
+    func connect() async {
+        guard let web else { return }
+        for _ in 0..<50 {
+            if Task.isCancelled { return }
+            if (try? await web.evaluateJavaScript("typeof window.unlockDrillService !== 'undefined'") as? Bool) == true { break }
+            try? await Task.sleep(nanoseconds: 100_000_000)
+        }
+        guard let data = try? await service("return await window.unlockDrillService.state()") else { return }
+        accountReady = data["configured"] as? Bool == true
+        useAccount(data["userID"] as? String, email: data["email"] as? String)
+        serviceAvailable = true
+        guard !book.imported else { return }
+        var updated = book
+        if !updated.onboarded, let plan = data["plan"] as? [String: Any] {
+            updated.subject = plan["subject"] as? String == "math" ? .math : .reading
+            if let days = plan["days"] as? Int, [2,3,5].contains(days) { updated.days = days }
+        }
+        for row in data["old"] as? [[String: Any]] ?? [] {
+            guard let name = row["subject"] as? String, let subject = Trail(rawValue: name) else { continue }
+            if let score = row["score"] as? String, score.range(of: #"^\d+ of \d+$"#, options: .regularExpression) != nil {
+                updated.oldScores[name] = score
+            }
+            if let saved = row["checkpoint"] as? [String: Any],
+               let ids = saved["ids"] as? [String], let picks = saved["picks"] as? [String],
+               let lesson = lessons(subject).first(where: { $0.items.map(\.id) == ids }),
+               updated.checkpoint[lesson.id] == nil, picks.count < ids.count, zip(lesson.items, picks).allSatisfy({ item, pick in item.choices.contains { $0.key == pick } }) {
+                updated.checkpoint[lesson.id] = Entry(subject: subject, ids: ids, picks: picks)
+            }
+        }
+        updated.imported = true
+        book = updated
+    }
+
+    func useAccount(_ userID: String?, email: String?, adoptGuest: Bool = false) {
+        let nextKey = Self.key + (userID.map { "." + $0 } ?? "")
+        accountEmail = email
+        guard storageKey != nextKey else { return }
+        let defaults = UserDefaults.standard
+        let guest = storageKey == Self.key && adoptGuest ? book : nil
+        let data = defaults.data(forKey: nextKey)
+        var next = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
+        if let guest {
+            let existing = Set(next.finished.map(\.id))
+            next.finished = (next.finished + guest.finished.filter { !existing.contains($0.id) }).sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+            next.checkpoint.merge(guest.checkpoint) { saved, _ in saved }
+            next.oldScores.merge(guest.oldScores) { saved, _ in saved }
+            if data == nil { next.days = guest.days; next.subject = guest.subject }
+            next.onboarded = next.onboarded || guest.onboarded
+            next.imported = next.imported || guest.imported
+        }
+        storageKey = nextKey
+        book = next
+        defaults.set(userID, forKey: Self.ownerKey)
+        if guest != nil {
+            var fresh = Notebook()
+            fresh.imported = true
+            if let bytes = try? JSONEncoder().encode(fresh) { defaults.set(bytes, forKey: Self.key) }
+        }
+    }
+
+    func service(_ script: String, arguments: [String: Any] = [:]) async throws -> [String: Any] {
+        guard let web, web.url?.scheme == "capacitor", web.url?.host == "localhost" else { throw URLError(.notConnectedToInternet) }
+        let value = try await web.callAsyncJavaScript(script, arguments: arguments, in: nil, contentWorld: .page)
+        guard let object = value as? [String: Any] else { throw URLError(.cannotParseResponse) }
+        return object
+    }
+}

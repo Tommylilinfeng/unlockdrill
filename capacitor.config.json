@@ -1,0 +1,9 @@
+{
+  "appId": "com.unlockdrill.app",
+  "appName": "UnlockDrill",
+  "webDir": "dist-ios",
+  "ios": {
+    "contentInset": "always",
+    "backgroundColor": "#fffdf5"
+  }
+}

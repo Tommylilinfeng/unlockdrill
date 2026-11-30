@@ -1,0 +1,24 @@
+.reading-lesson { box-sizing: border-box; max-width: 390px; min-height: 100svh; margin: auto; padding: 36px 24px 28px; display: flex; flex-direction: column; gap: 15px; color: var(--ink); background: var(--paper); }
+.reading-lesson h1, .reading-lesson h2, .reading-lesson p { margin: 0; }
+.reading-lesson h1 { font: 800 2rem/1.08 var(--display); }
+.reading-lesson > strong { color: var(--forest); }
+.reading-lesson p, .reading-lesson .lesson-choice { font-size: 1.15rem; }
+.lesson-tile, .lesson-panel { display: grid; gap: .55rem; padding: 1.2rem; border-radius: 18px; }
+.lesson-tile { background: var(--night); color: white; text-decoration: none; }
+.lesson-tile b { font: 800 1.8rem/1.15 var(--display); }
+.lesson-tile strong { color: var(--gold); }
+.lesson-panel, .lesson-passage { background: var(--wash); }
+.lesson-panel.missed-feedback { background: #fff0ea; }
+.lesson-passage { padding: 1rem; border-radius: 14px; }
+.lesson-action, .lesson-choice { display: block; border-radius: 12px; padding: .82rem 1rem; min-height: 48px; font-weight: 700; text-decoration: none; }
+.lesson-action { background: var(--forest); color: white; text-align: center; }
+.lesson-action.secondary { background: var(--wash); color: var(--forest); }
+.lesson-choice { background: white; color: var(--ink); border: 1px solid var(--hair); }
+.lesson-choice b { margin-right: .75rem; }
+.lesson-progress progress { display: block; width: 100%; height: .55rem; margin-top: .35rem; accent-color: var(--forest); }
+
+.lesson-verdict { grid-template-columns: minmax(0, 1fr); }
+.lesson-verdict.review-feedback { padding: 0; background: transparent; }
+.review-feedback b:first-child { color: var(--red); }
+.review-feedback b:nth-child(2) { color: var(--forest); }
+.reading-lesson .lesson-skills { list-style: none; margin: 0; padding: 0; display: grid; gap: .4rem; }

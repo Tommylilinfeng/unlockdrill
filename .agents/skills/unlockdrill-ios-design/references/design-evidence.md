@@ -1,0 +1,15 @@
+# Design evidence and worked example
+
+## What each source changes
+
+- **Navigation.** Duolingo shows the current unit on its learning path and lets learners reopen earlier sections. For UnlockDrill, place the skill name and resume action together. Keep both SAT subjects directly reachable. Test finding a previously missed skill after switching subjects. [Duolingo’s review walkthrough](https://blog.duolingo.com/how-to-review-lessons-on-duolingo/)
+- **Visual consistency.** Duolingo’s redesign team found inconsistent header, type and spacing rules across tabs; they prototyped on phones and used overlays during QA. Map common headers, choice rows and actions to shared components. Compare them across Math and Reading using the same baseline device. [Duolingo’s redesign account](https://blog.duolingo.com/core-tabs-redesign/)
+- **Feedback.** Apple recommends matching the prominence of feedback to its significance and using multiple channels. In a lesson, a missed answer warrants an inline explanation. Give the correct choice in text, preserve the passage, and let the learner decide when to continue. [Apple’s feedback guidance](https://developer.apple.com/design/human-interface-guidelines/feedback)
+- **Editable design.** Figma documents support for authoring real components, variables, variants and auto layout when the client and file permissions support it. Inspect a target file before adding components. Reuse existing instances; verify nodes and their interactions after editing. [Figma canvas authoring](https://developers.figma.com/docs/figma-mcp-server/write-to-canvas/) · [Design context and screenshots](https://developers.figma.com/docs/figma-mcp-server/tools-and-prompts/)
+- **Evidence boundaries.** Use a prototype to check whether a learner can navigate the flow. Use Simulator to check built behavior, persistence, accessibility settings and layout. A static overlay can expose alignment errors but cannot establish VoiceOver order or whether a saved answer survives relaunch. [Apple Simulator testing](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices)
+
+## Worked design brief for the first prototype
+
+Use the existing vocabulary question `sat-rw-003`. The Reading and Writing tile opens a lesson with a progress label and room for the passage. In the unanswered state the choices have equal visual weight. In the incorrect branch, identify both the learner’s choice and the correct one, show the stored explanation, then offer Continue. On the summary screen, “Review Words in context” returns to the missed question. In the all-correct branch, offer another lesson or return home. Verify both at enlarged text size. Reuse this structure for Math with the original mathematical symbols intact.
+
+For a handoff, record question ID, component state, expected tap result, evidence location, and the first unresolved difference. For example, if Continue covers the explanation at large text, attach that exact state and verify the final line can be read and the action reached after fixing it.
