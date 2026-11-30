@@ -141,3 +141,19 @@ test('an explicitly saved lesson resumes from the subject tile without navigatio
   await click('Choose a subject');
   assert.ok(!document.querySelector('main').textContent.includes('Resume lesson'));
 });
+
+test('a later perfect Math lesson clears its previous mistake review', async t => {
+  const { click } = await mountLessonApp(t);
+  for (const firstPick of ['A 3', 'B 5']) {
+    await click('Math');
+    await click(firstPick);
+    await click('Continue');
+    await click('B 2');
+    await click('Continue');
+    await click('Choose a subject');
+    const tiles = [...document.querySelectorAll('.lesson-tile')];
+    const reviewSubjects = tiles.filter(tile => tile.textContent.includes('Review mistakes'))
+      .map(tile => tile.querySelector('b').textContent);
+    assert.deepEqual(reviewSubjects, firstPick === 'A 3' ? ['Math'] : []);
+  }
+});

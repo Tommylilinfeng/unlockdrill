@@ -9,13 +9,16 @@ import './ReadingLesson.css';
 import type { Lesson, Subject } from '../lib/lesson';
 
 const checkpointKey = (section: Subject) => 'unlockdrill.savedLesson.v1.' + section;
+const reviewKey = (section: Subject) => 'unlockdrill.mistakeReview.v1.' + section;
 
-function savedPicks(section: Subject, items: Lesson['questions']): string[] | null {
+function savedPicks(section: Subject, items: Lesson['questions'], kind: 'checkpoint' | 'review'): string[] | null {
   try {
-    const saved = JSON.parse(window.localStorage.getItem(checkpointKey(section)) ?? 'null');
+    const key = kind === 'review' ? reviewKey(section) : checkpointKey(section);
+    const saved = JSON.parse(window.localStorage.getItem(key) ?? 'null');
     if (!Array.isArray(saved?.ids) || saved.ids.length !== items.length ||
         !items.every((item, i) => item.id === saved.ids[i]) ||
-        !Array.isArray(saved.picks) || saved.picks.length >= items.length) return null;
+        !Array.isArray(saved.picks)) return null;
+    if (kind === 'review' ? saved.picks.length !== items.length : saved.picks.length >= items.length) return null;
     return saved.picks.every((pick: unknown, i: number) => items[i].choices.some(c => c.key === pick)) ? saved.picks : null;
   } catch { return null; }
 }
@@ -86,12 +89,17 @@ export default function ReadingLesson() {
     {step === 'home' && (['Reading and Writing','Math'] as const).map(section => {
       const items = startLesson(starters, section, 2).questions;
       const score = lastScore(section);
-      const checkpoint = savedPicks(section, items);
-      return items.length > 0 && <Link key={section} className="lesson-tile" to={link('question',section)}
-        state={checkpoint ? { picks: checkpoint } : null}>
-        <b>{section}</b><span>{items.map(q => q.topic).join(' · ')}</span><span>{items.length} questions</span>
-        {score && <span>Last: {score}</span>}<strong>{checkpoint ? 'Resume lesson' : 'Start lesson'} →</strong>
-      </Link>;
+      const checkpoint = savedPicks(section, items, 'checkpoint');
+      const review = savedPicks(section, items, 'review');
+      return items.length > 0 && <section key={section} className="lesson-tile" aria-label={section}>
+        <Link className="lesson-tile-start" to={link('question',section)}
+          state={checkpoint ? { picks: checkpoint } : null}>
+          <b>{section}</b><span>{items.map(q => q.topic).join(' · ')}</span><span>{items.length} questions</span>
+          {score && <span>Last: {score}</span>}<strong>{checkpoint ? 'Resume lesson' : 'Start lesson'} →</strong>
+        </Link>
+        {review && review.some((pick, i) => pick !== items[i].answer) &&
+          <Link className="lesson-action secondary" to={link('review', section)} state={{ picks: review }}>Review mistakes</Link>}
+      </section>;
     })}
     {step === 'resume' && <><p>{question.topic} · Question {index + 1} of {summary.total}</p>{action('Resume lesson','question')}{action('Choose a subject','home',true)}</>}
     {['question','feedback','review'].includes(step) && <p className="lesson-passage">{passage}</p>}
@@ -100,8 +108,16 @@ export default function ReadingLesson() {
       {question.choices.map(c => <Link replace key={c.key} className="lesson-choice" to={link('feedback')} state={{ picks: [...lesson.picks, c.key] }}
         onClick={event => {
           if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || index + 1 !== summary.total) return;
-          const result = summarizeLesson(answerLesson(lesson, question.id, c.key));
+          const finished = answerLesson(lesson, question.id, c.key);
+          const result = summarizeLesson(finished);
           try {
+            if (result.missed.length) {
+              window.localStorage.setItem(reviewKey(subject), JSON.stringify({
+                ids: finished.questions.map(q => q.id), picks: finished.picks,
+              }));
+            } else {
+              window.localStorage.removeItem(reviewKey(subject));
+            }
             window.localStorage.setItem('unlockdrill.lastLesson.' + subject, result.correct + ' of ' + result.total);
             window.localStorage.removeItem(checkpointKey(subject));
           }
