@@ -2,19 +2,16 @@
 
 **Team:** 5 PPL · **Goal:** 100 signups by our December 18 planning target, and at least 20 people who complete the iPhone setup. Until October 22 a signup was an email on the waitlist; since October 23 it is an account created on the site.
 **Pages:** homepage plus three landing pages, one per value prop (see the [live homepage](https://unlockdrill.com/)). Signups by page tell us which value prop pulls.
-**Status:** a living document, moved here from homework 6 and updated before class every Friday. The weekly log below is newest first. Sections 1 to 7 are the plan from October 22, with changes noted in the log.
+**Status:** a living document, prepared for the team root from the homework 6 version; the weekly update is due before Friday class. The weekly log below is newest first. Sections 1 to 7 are the plan from October 22, with changes noted in the log.
 
 ## Weekly log
 
 ### Update for the week of November 30 (homework 8)
 
-- **What we did:** Through November 13, we reached out personally through friends, family, and teachers who work with SAT students, instead of the blog post and Discord servers planned for that week; several of our usability testers came through these connections (weekly update, November 13). November 16 to 29: **TO FILL**.
-- **What worked, with numbers:** **TO FILL** from Google Analytics: sessions and `sign_up` events by session source and UTM since October 23. The class leaderboard listed UnlockDrill at "none yet" on November 13 and November 20.
-- **What didn't:** none of the social posts in section 3 or the blog posts in section 4 have a published link logged here yet.
-- **What we're changing:**
-  - **Paid ad test.** A $100 Meta campaign to `/for/scrollers`, November 30 to December 7, run as an experiment with its bar set in advance. See the [experiment card](hw8-ad-experiment/experiment_card.md). Link: `utm_source=meta&utm_medium=paid&utm_campaign=5ppl_unlockdrill_adtest_nov2026&utm_content=scrollers_v1`.
-  - **One clear signup action (proposed, team deciding).** A "Create a free account" button on the landing pages, since the email form was removed on October 23 and the pages have no signup button. If we add it, it goes live before the ad starts and stays fixed for the test.
-  - **Signup event.** Account creation fires the Google Analytics event `sign_up`, which we count as our signup from now on (section 7).
+- **Work completed.** On November 29 we drafted one Instagram ad, a tagged destination and a seven-day experiment card. On November 30 we tested the production web signup before paid delivery. The team confirmed $0 spent. The October posting calendar records planned activity. The November 16–29 outreach owners can add any published links or offline outreach counts they can substantiate.
+- **Traffic, November 16–29.** GA4 recorded 22 sessions and 79 events. Direct accounted for 21 sessions and GitHub referral for one. GA4 reported zero engaged sessions and zero key events in this window. There is no tagged outreach source in that breakdown, so we cannot credit those direct sessions to a particular post. [Traffic report](hw8-ad-experiment/analytics/traffic-nov16-29.jpg)
+- **Longer baseline.** From October 23 through November 29, GA4 recorded 166 sessions: 153 direct, six Google organic, three GitHub referral, two `test / social` and two `verification / test`. The report returned zero key events. The event selector offered the historical `signup` and `signup_submit` names but did not list `sign_up` for this period. We cannot infer historical account creations from the key-event total.
+- **What changes this week.** Use one tagged Meta link and keep the page and ad fixed during delivery. Count new web accounts from that campaign. The production test confirmed that the current path is landing page → Sign in → Create an account. We will read the campaign against the precommitted pass/fail rule once the seven-day window ends. [Experiment card](hw8-ad-experiment/experiment_card.md)
 
 ## 1. Who owns traffic, by week
 
@@ -124,7 +121,7 @@ Target: 100 unique, non-test signups during the 56-day October 24–December 18 
 | Useful replies in existing threads, where permitted | 40 replies | 30 | 1,200 | 1% | 12 |
 | Blog articles and cross-publications | 4 articles × 3 locations | 120 | 1,440 | 1% | 14.4 |
 | Opted-in emails forwarded to new visitors | Up to 6 sends | 50 | 300 | 1% | 3 |
-| Meta ad test, November 30 to December 7 (added November 29) | $100, 7 days | about 166 clicks | 166 | 1% | 1.7 |
+| Proposed Meta ad test (added November 29) | $100, 7 days | about 166 clicks | 166 | 1% | 1.7 |
 | **Total** | | | **11,506** | | **115.1** |
 
 The ad row keeps the 1% planning rate used everywhere in this table. The [experiment card](hw8-ad-experiment/experiment_card.md) sets its own pass bar (8 signups) and predicts 5.
@@ -135,10 +132,7 @@ The assumption of 150 visitors per post is ambitious for new accounts and is not
 
 ## 7. Analytics on every page
 
-**Update, November 29.** Since October 23, the pages have no email form, so the thank-you page and its `signup` event below are no longer reached. A signup is now an account: the create-account form fires `sign_up` when it succeeds, and Google Analytics attributes it to the session's UTM source. Before the ad launches:
-
-- [ ] Mark `sign_up` as a key event in Google Analytics.
-- [ ] Click our own ad link, create a test account, and see the visit (source `meta`, medium `paid`) and `sign_up` arrive in Realtime. Screenshot in [hw8-ad-experiment/analytics/](hw8-ad-experiment/analytics/).
+**November 30 verification.** The historical email form was replaced by account creation. The current web event is `sign_up`. We registered the existing coded event as a key event with once-per-event counting and no default monetary value. One production QA signup reached the profile. Realtime showed the ad’s tagged URL and one `sign_up` key event. We exclude the test from paid results. The screenshot establishes the received URL parameters; use session source/medium and campaign in the processed acquisition report for delivery totals. [Key-event settings](hw8-ad-experiment/analytics/key-event-configuration.jpg) · [Realtime proof](hw8-ad-experiment/analytics/realtime-tagged-visit-and-signup.jpg)
 
 The rest of this section is the October 22 setup.
 
