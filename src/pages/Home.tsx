@@ -8,8 +8,13 @@ import { FREQUENCIES, DEFAULTS } from '../lib/settings';
 import { loadBank } from '../lib/questions';
 import { track } from '../lib/analytics';
 import { useTitle } from '../lib/useTitle';
+import FieldClub from './FieldClub';
 
 export default function Home() {
+  return EXAM.key === 'sat' ? <FieldClub /> : <ShortcutHome />;
+}
+
+function ShortcutHome() {
   useTitle(`UnlockDrill: one ${EXAM.itemNoun} before you scroll`);
   const sample = loadBank(EXAM.key)[0];
   const shortUrl = `${(SITE_URL || window.location.origin + import.meta.env.BASE_URL).replace(/^https?:\/\//, '').replace(/\/$/, '')}/q?app=instagram`;
@@ -22,6 +27,7 @@ export default function Home() {
             <h1 id="hero-title" className="mega">One {EXAM.itemNoun} before you scroll.</h1>
             <p className="lead">Open Instagram and UnlockDrill asks one question first. Answer it or skip it, then you’re straight back in the app.</p>
             <div className="actions">
+              {EXAM.key === 'sat' && <Link className="btn btn-light" to="/lesson">Start a practice lesson</Link>}
               <Link className="btn btn-light" to="/setup">Set it up on iPhone</Link>
               <Link className="btn btn-ghost" to="/q?app=instagram&demo=1">Try a question</Link>
             </div>

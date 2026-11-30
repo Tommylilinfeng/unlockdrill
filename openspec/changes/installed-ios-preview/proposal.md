@@ -1,0 +1,1 @@
+Package the transferred Field Notes Club build for local iPhone Simulator testing. The owner selected Capacitor to preserve the React lesson and onboarding screens. The current checkout has browser evidence and requires installed-app checks for keyboard reachability and cold-launch persistence.

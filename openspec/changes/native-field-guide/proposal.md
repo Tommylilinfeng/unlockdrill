@@ -1,0 +1,1 @@
+Move the iPhone experience to a native SwiftUI interface. Students should reach a short lesson from their practice home and find their mistakes afterward. The familiar pacing, expressive characters and readable choices are design goals. No similarity percentage or learning outcome has been measured.

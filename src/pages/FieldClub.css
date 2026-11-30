@@ -1,0 +1,45 @@
+.field-club{--club-ink:#193d32;--club-fern:#227652;--club-paper:#fffdf5;background:var(--club-paper);color:var(--club-ink);font-family:var(--font)}
+.club-wrap{max-width:1240px;margin-inline:auto;padding-inline:clamp(20px,5vw,72px)}
+.club-nav{border-bottom:1px solid #dfdfc9;background:var(--club-paper)}
+.club-nav .club-wrap,.club-nav nav,.club-logo,.club-actions,.club-footer nav{display:flex;align-items:center}
+.club-nav .club-wrap{height:77px;justify-content:space-between}
+.club-logo{gap:8px;color:var(--club-ink);font:800 31px/1 var(--display);letter-spacing:-1.7px;text-decoration:none}
+.club-logo img{width:42px;height:49px;object-fit:contain}
+.club-nav nav,.club-footer nav{gap:28px}
+.club-nav nav a,.club-sample,.club-footer a{color:var(--club-ink);font-weight:700}
+.club-nav nav a{text-decoration:none}
+.club-nav .club-login{padding:9px 22px;border:2px solid #c7d2be;border-radius:14px;box-shadow:0 3px #c7d2be}
+.club-hero{display:grid;grid-template-columns: .91fr 1.17fr;align-items:center;min-height:535px;padding-block:42px}
+.club-hero-copy{position:relative;z-index:1}
+.club-series{display:flex;align-items:center;gap:9px;color:#38634a;font-weight:800;text-transform:uppercase;font-size:.78rem;letter-spacing:.14em}
+.club-series span{font-size:1.4rem;color:#aa6b19}
+.club-hero h1{font:800 clamp(58px,5.8vw,85px)/.94 var(--display);letter-spacing:-.038em;margin:14px 0 18px}
+.club-hero h1 em{font-style:normal;color:var(--club-fern)}
+.club-intro{max-width:410px;font-size:1.13rem;line-height:1.48;color:#486052}
+.club-actions{margin-top:24px;gap:24px}
+.club-primary{display:inline-flex;align-items:center;justify-content:center;gap:24px;min-height:50px;padding:10px 25px;border:2px solid #1e6648;border-radius:15px;background:#277e54;color:#fff;text-decoration:none;font-size:1.12rem;font-weight:800;box-shadow:0 5px #174b37;transition:transform .13s,box-shadow .13s}
+.club-primary:active,.club-trail:active{transform:translateY(3px);box-shadow:0 1px #54745a}
+.club-sample{text-underline-offset:4px}
+.club-landscape{width:111%;margin-left:-5%;position:relative;aspect-ratio:640/450;isolation:isolate}
+.club-landscape img{position:absolute;display:block;object-fit:contain}
+.club-terrain{inset:0;width:100%;height:100%}
+.club-guide{width:37%;height:58%;left:33%;bottom:19%;filter:drop-shadow(0 5px 1px #36553535);animation:club-arrive .65s ease-out both}
+.club-navigator{width:20%;height:30%;left:16%;bottom:22%;transform:rotate(-10deg)}
+.club-scribe{width:22%;height:38%;left:62%;bottom:20%;transform:rotate(10deg)}
+.club-trails{background:#f0f2df;border-block:1px solid #d8dfc4;padding-block:36px 44px}
+.club-trails h2{font:800 clamp(30px,3.6vw,46px)/1.12 var(--display);letter-spacing:-.045em;margin-bottom:22px}
+.club-trail-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.club-trail{color:var(--club-ink);text-decoration:none;display:grid;grid-template-columns:100px 1fr 30px;gap:18px;align-items:center;border:2px solid #c9d2ae;background:#fffef8;border-radius:20px;box-shadow:0 4px #c9d2ae;overflow:hidden;padding:14px}
+.club-trail h3{font:800 1.55rem/1.1 var(--display);letter-spacing:-.03em}
+.club-trail p{font-size:1rem;line-height:1.32;color:#4f6454;margin-top:6px}
+.club-art{display:grid;place-items:center;aspect-ratio:1;border-radius:13px;background-color:#ffdfa0;background-image:linear-gradient(#fff6 1px,transparent 1px),linear-gradient(90deg,#fff6 1px,transparent 1px);background-size:16px 16px}
+.reading .club-art{background-color:#ecdbef;background-image:repeating-linear-gradient(0deg,transparent 0 14px,#f9f0fc 14px 16px)}
+.club-art img{width:87%;height:87%;object-fit:contain}
+.club-arrow{font-weight:800;font-size:1.5rem}
+.club-trail:hover .club-art img{transform:rotate(-5deg)}
+.club-footer{padding-block:24px;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap;font-size:.88rem}
+.club-footer>span{font-weight:800}.club-footer small{width:100%;color:#566757}
+@keyframes club-arrive{from{transform:translateY(-10px) rotate(-4deg)}to{transform:translateY(0)}}
+@media(max-width:800px){.club-trail{grid-template-columns:65px 1fr;gap:12px}.club-arrow{display:none}}
+@media(max-width:650px){.club-nav .club-wrap{height:62px}.club-logo{font-size:25px}.club-logo img{height:38px;width:32px}.club-nav nav{gap:13px;font-size:.9rem}.club-nav .club-login{padding:7px 13px}.club-hero{grid-template-columns:1fr;min-height:auto;padding-block:4px 32px}.club-landscape{grid-row:1;width:min(108%,440px);margin-inline:auto;justify-self:center;height:clamp(205px,57vw,275px);max-width:100%}.club-hero-copy{text-align:center}.club-series,.club-actions{justify-content:center}.club-series{font-size:.68rem}.club-hero h1{font-size:clamp(44px,10vw,62px);line-height:.99;margin:8px 0 13px}.club-hero h1 br:first-of-type{display:none}.club-hero h1 br:first-of-type:after{content:' '}.club-intro{margin:auto;font-size:1rem;max-width:340px}.club-actions{margin-top:20px}.club-trail-grid{grid-template-columns:1fr;gap:12px}.club-trails{padding-block:24px 30px}.club-trails h2{margin-bottom:16px}.club-trail{grid-template-columns:72px 1fr 20px}.club-arrow{display:block}.club-footer nav{gap:16px}}
+@media(prefers-reduced-motion:reduce){.club-guide{animation:none}.club-primary,.club-art img{transition:none}.club-trail:hover .club-art img{transform:none}}

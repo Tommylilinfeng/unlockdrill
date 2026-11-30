@@ -4,7 +4,7 @@
  */
 declare global { interface Window { dataLayer: unknown[]; gtag?: (...args: unknown[]) => void } }
 
-const GA_ID: string = import.meta.env.VITE_GA_ID ?? '';
+const GA_ID: string = import.meta.env?.VITE_GA_ID ?? '';
 const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const;
 export type Utm = Partial<Record<(typeof UTM_KEYS)[number], string>>;
 
@@ -28,6 +28,15 @@ export function initAnalytics(): void {
 
 export function pageview(path: string): void {
   window.gtag?.('event', 'page_view', { page_path: path, page_location: window.location.href, page_title: document.title });
+}
+
+export function lessonPageview(path: string): void {
+  window.gtag?.('event', 'page_view', {
+    page_path: path,
+    page_location: window.location.origin + path,
+    page_referrer: '',
+    page_title: 'UnlockDrill lesson',
+  });
 }
 
 export function track(name: string, params: Record<string, string | number | boolean | undefined> = {}): void {

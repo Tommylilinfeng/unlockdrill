@@ -1,0 +1,32 @@
+@font-face {
+  font-family: "Atkinson Hyperlegible Next";
+  src: url("@fontsource-variable/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-stretch: 75% 100%;
+  src: url("@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-standard-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+/* On the shorter keyboard-sized viewport, keep the two entry actions on one row. */
+@media (max-height: 500px) and (min-width: 360px) {
+  .fc-join-panel form:has(.fc-join-fields) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .fc-join-panel form > :not(button) {
+    grid-column: 1 / -1;
+  }
+
+  .fc-join-panel form > button {
+    padding-inline: 8px;
+  }
+}
