@@ -56,13 +56,13 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 
 ## Uploading to App Store Connect
 
-Status on December 3, 2026: a probe export showed the team can create App Store distribution profiles, and the four App IDs now exist. The export stopped because none of the four profiles include Family Controls, so no build with app blocking can be uploaded until Apple approves the distribution request.
+Status on December 3, 2026: Family Controls (Distribution) is approved, the App Store Connect app record exists, and build 1.0 (202612030003) was uploaded from branch `ios/auth-and-sync` with `scripts/ios-release.sh`'s device-free route. The signed app and all three extensions carry Family Controls and the App Group.
 
-One-time setup (owner):
+One-time setup (owner, done):
 
 1. Request **Family Controls (Distribution)** for `com.unlockdrill.app`, `.ShieldConfiguration`, `.ShieldAction` and `.ActivityMonitor` at <https://developer.apple.com/contact/request/family-controls-distribution>. Say it is a self-control app: students pick their own apps to block, and one SAT question unlocks them for a set time; no data leaves the device.
 2. In [App Store Connect](https://appstoreconnect.apple.com) › Apps › **+** › New App: iOS, name (not "SAT …"; see the trademark row above), primary language, bundle ID `com.unlockdrill.app`, SKU such as `unlockdrill-ios`.
-3. Plug in your iPhone, open `ios/App/App.xcworkspace` in Xcode, choose your phone and press Run once. This registers the device, which archiving with automatic signing needs, and lets you test blocking for real.
+3. Optional for uploading, needed for testing: run the app on an iPhone from Xcode. The release script signs at export, so it doesn't need a registered device; only Xcode's **Product › Archive** route does.
 
 Each upload, after approval:
 

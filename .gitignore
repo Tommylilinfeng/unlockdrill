@@ -30,3 +30,6 @@ dist-ssr
 !.env.example
 reddit_corpus/raw/
 docs/interviews*.md
+
+# iOS release archives (scripts/ios-release.sh)
+/build
