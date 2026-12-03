@@ -61,6 +61,21 @@ export async function signOut(): Promise<void> {
   await supabase()?.auth.signOut();
 }
 
+/** Emails a reset link that opens /reset, where `updatePassword` sets the new password. */
+export async function requestPasswordReset(email: string): Promise<{ ok: boolean; error?: string }> {
+  const sb = supabase();
+  if (!sb) return { ok: false, error: 'Sign-in isn’t configured on this build.' };
+  const { error } = await sb.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: 'https://unlockdrill.com/reset' });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+export async function updatePassword(password: string): Promise<{ ok: boolean; error?: string }> {
+  const sb = supabase();
+  if (!sb) return { ok: false, error: 'Sign-in isn’t configured on this build.' };
+  const { error } = await sb.auth.updateUser({ password });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
 export function initials(a: Account | null): string {
   if (!a) return 'You';
   const parts = (a.name || a.email).split(/[\s@.]+/).filter(Boolean);

@@ -1,0 +1,9 @@
+- [x] Research sign-up/sign-in patterns (Duolingo, Apple HIG, Baymard, NN/g) and write the brief.
+- [x] Build FieldAuth with the chunky button style, guide speech bubble, field errors, show/hide password, age checkbox and reset.
+- [x] Add the /reset web page and reset bridge call.
+- [x] Sync the native notebook through user_progress.data.native; make web pushes merge.
+- [x] Create the demo account demo@unlockdrill.com (password outside the repo) and confirm it can write its user_progress row.
+- [x] Checks run: web build, lint, tests, validator; Simulator and generic-device builds; Simulator screenshots of the welcome, sign-up and sign-in screens.
+- [ ] Owner: add https://unlockdrill.com/reset to Supabase redirect URLs; test a real reset email.
+- [ ] Test the journal on two devices (sign in on a second Simulator or phone).
+- [ ] Owner: Family Controls distribution approval and the App Store Connect app record, then run scripts/ios-release.sh.

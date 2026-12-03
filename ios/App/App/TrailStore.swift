@@ -56,7 +56,12 @@ final class TrailStore: ObservableObject {
     private var storageKey: String
     @Published var book: Notebook { didSet {
         if let data = try? JSONEncoder().encode(book) { UserDefaults.standard.set(data, forKey: storageKey) }
+        schedulePush()
     }}
+    /// The storage key whose notebook has been merged with the account copy. Pushing waits for it,
+    /// so a new phone can't overwrite the saved journal with an empty one.
+    private var syncedKey: String?
+    private var pushTask: Task<Void, Never>?
     @Published var accountEmail: String?
     @Published var accountReady = false
     @Published var serviceAvailable = false
@@ -142,6 +147,7 @@ final class TrailStore: ObservableObject {
         accountReady = data["configured"] as? Bool == true
         useAccount(data["userID"] as? String, email: data["email"] as? String)
         serviceAvailable = true
+        await pullJournal()
         guard !book.imported else { return }
         var updated = book
         if !updated.onboarded, let plan = data["plan"] as? [String: Any] {
@@ -181,6 +187,8 @@ final class TrailStore: ObservableObject {
             next.onboarded = next.onboarded || guest.onboarded
             next.imported = next.imported || guest.imported
         }
+        // Signing back in waits for a fresh pull before pushing, so a stale copy can't overwrite newer lessons.
+        syncedKey = nil
         storageKey = nextKey
         book = next
         defaults.set(userID, forKey: Self.ownerKey)
@@ -196,6 +204,52 @@ final class TrailStore: ObservableObject {
         let deleted = storageKey
         useAccount(nil, email: nil)
         if deleted != Self.key { UserDefaults.standard.removeObject(forKey: deleted) }
+    }
+
+    /// Merges the journal saved with the account into this iPhone's copy, then starts pushing changes.
+    func pullJournal() async {
+        guard accountEmail != nil else { return }
+        let key = storageKey
+        guard let result = try? await service("return await window.unlockDrillService.loadJournal()"),
+              result["ok"] as? Bool == true, key == storageKey else { return }
+        if let object = result["journal"], !(object is NSNull) {
+            // A saved journal this version can't read stays unsynced, so pushing never replaces it.
+            guard let data = try? JSONSerialization.data(withJSONObject: object),
+                  let remote = try? Self.syncDecoder.decode(Notebook.self, from: data) else { return }
+            book = Self.merge(book, remote)
+        }
+        syncedKey = key
+        schedulePush()
+    }
+
+    static func merge(_ local: Notebook, _ remote: Notebook) -> Notebook {
+        var out = local
+        let known = Set(local.finished.map(\.id))
+        out.finished = (local.finished + remote.finished.filter { !known.contains($0.id) })
+            .sorted { ($0.date ?? .distantPast) > ($1.date ?? .distantPast) }
+        out.checkpoint = remote.checkpoint.merging(local.checkpoint) { _, mine in mine }
+        out.oldScores = remote.oldScores.merging(local.oldScores) { _, mine in mine }
+        if !local.onboarded { out.subject = remote.subject; out.days = remote.days }
+        out.onboarded = local.onboarded || remote.onboarded
+        out.imported = local.imported || remote.imported
+        return out
+    }
+
+    private static let syncEncoder: JSONEncoder = { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; return e }()
+    private static let syncDecoder: JSONDecoder = { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }()
+
+    private func schedulePush() {
+        guard accountEmail != nil, syncedKey == storageKey else { return }
+        pushTask?.cancel()
+        let snapshot = book, key = storageKey
+        pushTask = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            guard let self, !Task.isCancelled, key == self.storageKey,
+                  let data = try? Self.syncEncoder.encode(snapshot),
+                  let object = try? JSONSerialization.jsonObject(with: data) else { return }
+            // Offline failures are retried by the next change or the next launch's pull.
+            _ = try? await self.service("return await window.unlockDrillService.saveJournal(journal)", arguments: ["journal": object])
+        }
     }
 
     func service(_ script: String, arguments: [String: Any] = [:]) async throws -> [String: Any] {

@@ -60,10 +60,39 @@ function schedulePush(): void {
 }
 
 async function pushProgress(): Promise<void> {
+  await mergeAccountData(loadProgress() as unknown as Record<string, unknown>);
+}
+
+let writes: Promise<unknown> = Promise.resolve();
+
+/**
+ * Merges top-level keys into the account's `data` row. The website writes its Progress keys and the
+ * iPhone app writes `native`, so each read-merge-write keeps the other's keys. Writes run one at a time.
+ */
+export function mergeAccountData(patch: Record<string, unknown>): Promise<boolean> {
+  const run = writes.then(async () => {
+    const a = currentAccount();
+    const sb = supabase();
+    if (!a || !sb) return false;
+    const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+    if (error) return false;
+    const merged = { ...((data?.data ?? {}) as Record<string, unknown>), ...patch };
+    const saved = await sb.from('user_progress').upsert({ user_id: a.id, name: a.name || null, data: merged, updated_at: new Date().toISOString() });
+    return !saved.error;
+  });
+  writes = run.catch(() => false);
+  return run;
+}
+
+/** Reads one top-level key from the account's `data` row, or null when signed out or missing. */
+/** Throws when the read fails, so callers never mistake "couldn't read" for "nothing saved" and overwrite it. */
+export async function readAccountData(key: string): Promise<unknown> {
   const a = currentAccount();
   const sb = supabase();
-  if (!a || !sb) return;
-  await sb.from('user_progress').upsert({ user_id: a.id, name: a.name || null, data: loadProgress(), updated_at: new Date().toISOString() });
+  if (!a || !sb) throw new Error('Not signed in.');
+  const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  if (error) throw error;
+  return ((data?.data ?? {}) as Record<string, unknown>)[key] ?? null;
 }
 
 /** Merges the account's saved progress into this device and pushes the result back. Safe to call on every profile visit. */
@@ -71,7 +100,9 @@ export async function syncProgress(): Promise<void> {
   const a = currentAccount();
   const sb = supabase();
   if (!a || !sb) return;
-  const { data } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  // A failed read must not push this device's copy over the saved one.
+  if (error) return;
   const remote = (data?.data ?? null) as Partial<Progress> | null;
   const local = loadProgress();
   if (remote) {

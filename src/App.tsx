@@ -13,6 +13,7 @@ import NotFound from './pages/NotFound';
 import Profile from './pages/Profile';
 import Diagnostic from './pages/Diagnostic';
 import SignIn from './pages/SignIn';
+import ResetPassword from './pages/ResetPassword';
 import { ACCOUNTS } from './lib/progress';
 import { pageview } from './lib/analytics';
 
@@ -42,6 +43,7 @@ export default function App() {
         {ACCOUNTS && <Route path="/profile" element={<Profile />} />}
         {ACCOUNTS && <Route path="/diagnostic" element={<Diagnostic />} />}
         {ACCOUNTS && <Route path="/signin" element={<SignIn />} />}
+        {ACCOUNTS && <Route path="/reset" element={<ResetPassword />} />}
         <Route path="*" element={<NotFound />} />
       </Routes>
     </BrowserRouter>

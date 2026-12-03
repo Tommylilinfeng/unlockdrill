@@ -31,11 +31,11 @@ struct FieldHome: View {
         .sheet(isPresented: $blocking) {
             NavigationView {
                 BlockSettings(blocker: blocker).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { blocking = false } } }
-            }.navigationViewStyle(.stack)
+            }.navigationViewStyle(.stack).tint(.fern)
         }
         .alert("Privacy", isPresented: $showPrivacy) {
             Button("Done", role: .cancel) {}
-        } message: { Text("Your plan, saved answers and journal stay on this iPhone. App blocking uses Apple’s Screen Time: UnlockDrill gets private tokens for the apps you pick, never their names or how you use them, and they stay on this iPhone. Your account’s email and password are processed by Supabase. The native lessons do not send answers or analytics events. UnlockDrill is independent SAT practice for ages 13 and up.") }
+        } message: { Text("Your plan, lessons and journal are saved to your account, so signing in on another phone or at unlockdrill.com brings them back. App blocking uses Apple’s Screen Time: UnlockDrill gets private tokens for the apps you pick, never their names or how you use them, and they stay on this iPhone. Your account’s email and password are processed by Supabase. The app has no ads and sends no analytics events. UnlockDrill is independent SAT practice for ages 13 and up.") }
         .task { await store.connect() }
         .onAppear { blocker.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in blocker.refresh() }
