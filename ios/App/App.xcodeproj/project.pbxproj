@@ -11,6 +11,7 @@
 		0C518356AAF0FEB4437B540F /* FieldLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D375D13D42D0D68BA183ED /* FieldLesson.swift */; };
 		194EB5186F7E37B7FD008ABB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 74A0CE6738B7D25A72B555FF /* PrivacyInfo.xcprivacy */; };
 		280D2BAB51F5084C0BDB9DE8 /* FieldDesign.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF5A2186B1C42978B499A11B /* FieldDesign.swift */; };
+		2A4CBD3271D261293DB4A18C /* FieldAuth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9038EEA6CF77B1BF67F1B1C2 /* FieldAuth.swift */; };
 		2C4DE221FD0890DE804FF588 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 88BC8A5FDF2E0C717AEEB064 /* PrivacyInfo.xcprivacy */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
 		326153D8F46FC2316385C3D1 /* TrailStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BC32D7307AB0004301D8B88 /* TrailStore.swift */; };
@@ -111,6 +112,7 @@
 		7F69B0278C9135870593FF4F /* ShieldConfigurationExtension.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShieldConfigurationExtension.swift; sourceTree = "<group>"; };
 		88BC8A5FDF2E0C717AEEB064 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		8C6C8C931E95F1D2412C7EE8 /* ActivityMonitor.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ActivityMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		9038EEA6CF77B1BF67F1B1C2 /* FieldAuth.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FieldAuth.swift; sourceTree = "<group>"; };
 		9582B6842FE996800072D4E8 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		A354672BA7963B92A67E543F /* FieldEntry.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FieldEntry.swift; sourceTree = "<group>"; };
 		A83C5477D12E4B47C99717D6 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -230,6 +232,7 @@
 				6ACFFE56964D0B88ECD6A5D0 /* FieldBlock.swift */,
 				12687ED7301FAAD63993DA9D /* App.entitlements */,
 				88BC8A5FDF2E0C717AEEB064 /* PrivacyInfo.xcprivacy */,
+				9038EEA6CF77B1BF67F1B1C2 /* FieldAuth.swift */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -509,6 +512,7 @@
 				5357E4E41F4AC444A6ADDC20 /* BlockStore.swift in Sources */,
 				F6AE4D28C38C3C6FAACB3636 /* FieldBlock.swift in Sources */,
 				CE8C665A0F0789416C5BBA4F /* BlockShared.swift in Sources */,
+				2A4CBD3271D261293DB4A18C /* FieldAuth.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

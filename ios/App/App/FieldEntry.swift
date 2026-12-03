@@ -16,7 +16,6 @@ struct FieldEntry: View {
                 } else {
                     HStack(spacing: 8) { Stamp(name: "Pip", size: 34); Text("UnlockDrill").font(.system(.headline, design: .rounded).weight(.heavy)) }
                     Spacer()
-                    if store.accountEmail == nil { Button("Sign in") { account = .signIn }.font(.headline) }
                 }
             }.foregroundStyle(Color.pine).padding(.horizontal, 20).frame(minHeight: 52)
             ScrollView {
@@ -46,25 +45,25 @@ struct FieldEntry: View {
                                     Text("\(store.book.days) days a week").foregroundStyle(Color.quietInk)
                                 }
                             }.padding().frame(maxWidth: .infinity, alignment: .leading).background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 20))
-                            Text(store.accountEmail.map { "Signed in as \($0). Your lessons and journal are saved on this iPhone under your account." }
-                                 ?? "Create a free account to start. Your lessons and journal are saved on this iPhone under your account.")
+                            Text(store.accountEmail.map { "Signed in as \($0). Your trail and journal are saved to your account." }
+                                 ?? "Create a free account to start. Your trail and journal are saved to it, so they come back on any phone.")
                                 .font(.subheadline).foregroundStyle(Color.quietInk)
                         }
                     }
                 }.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 14)
             }
-            VStack(spacing: 5) {
-                TrailAction(label: step == 0 ? "Get started" : step == 3 ? (store.accountEmail == nil ? "Create account" : "Open my trail") : "Continue") {
+            VStack(spacing: 10) {
+                Button(step == 0 ? "Get started" : step == 3 ? (store.accountEmail == nil ? "Create account" : "Open my trail") : "Continue") {
                     if step < 3 { advance(step + 1) }
                     else if store.accountEmail == nil { account = .register }
                     else { store.book.onboarded = true }
-                }
-                if step == 3 && store.accountEmail == nil {
-                    Button("I already have an account") { account = .signIn }.frame(minHeight: 44)
+                }.buttonStyle(ChunkyButtonStyle())
+                if (step == 0 || step == 3) && store.accountEmail == nil {
+                    Button("I already have an account") { account = .signIn }.buttonStyle(ChunkyButtonStyle(prominent: false))
                 }
             }.padding(.horizontal, 24).padding(.vertical, 10)
-        }.background(.white).sheet(item: $account) { mode in
-            FieldAccount(store: store, initial: mode) { proceed in
+        }.background(.white).fullScreenCover(item: $account) { mode in
+            FieldAuth(store: store, initial: mode) { proceed in
                 account = nil
                 if proceed && step == 0 { advance(1) }
                 if proceed && step == 3 { store.book.onboarded = true }
@@ -73,79 +72,5 @@ struct FieldEntry: View {
     }
     private func advance(_ next: Int) {
         withAnimation(still ? nil : .easeInOut(duration: 0.18)) { step = next }
-    }
-}
-
-enum AccountMode: String, Identifiable { case register, signIn; var id: Self { self } }
-
-struct FieldAccount: View {
-    @ObservedObject var store: TrailStore
-    @State private var mode: AccountMode
-    @State private var email = ""
-    @State private var password = ""
-    @State private var oldEnough = false
-    @State private var busy = false
-    @State private var notice = ""
-    @FocusState private var focus: Input?
-    enum Input { case email, password }
-    let close: (Bool) -> Void
-
-    init(store: TrailStore, initial: AccountMode, close: @escaping (Bool) -> Void) {
-        self.store = store; _mode = State(initialValue: initial); self.close = close
-    }
-    var body: some View {
-        NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 17) {
-                    if focus == nil { HStack { Guide(name: "Pip", size: 80); Spacer() } }
-                    FieldTitle(text: mode == .register ? "Create your account" : "Welcome back")
-                    Picker("Account action", selection: $mode) {
-                        Text("Create account").tag(AccountMode.register)
-                        Text("Sign in").tag(AccountMode.signIn)
-                    }.pickerStyle(.segmented).disabled(busy).onChange(of: mode) { _ in notice = ""; password = "" }
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Email").font(.subheadline.weight(.semibold))
-                        TextField("name@example.com", text: $email).keyboardType(.emailAddress)
-                            .textContentType(.username).textInputAutocapitalization(.never).disableAutocorrection(true)
-                            .focused($focus, equals: .email).submitLabel(.next).onSubmit { focus = .password }
-                            .padding(14).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15))
-                    }
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("Password").font(.subheadline.weight(.semibold))
-                        SecureField(mode == .register ? "At least 8 characters" : "Password", text: $password)
-                            .textContentType(mode == .register ? .newPassword : .password).focused($focus, equals: .password)
-                            .submitLabel(.done).onSubmit { focus = nil }
-                            .padding(14).background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 15))
-                    }
-                    if mode == .register { Toggle("I’m 13 or older", isOn: $oldEnough).tint(.fern) }
-                    if !store.accountReady {
-                        Text("Accounts can’t be reached right now. Check your connection and try again.").font(.footnote).foregroundStyle(Color.quietInk)
-                    }
-                    if !notice.isEmpty { Text(notice).font(.callout.weight(.semibold)).accessibilityAddTraits(.isStaticText) }
-                }.padding(.horizontal, 24).padding(.vertical, 12)
-            }.safeAreaInset(edge: .bottom, spacing: 0) {
-                VStack(spacing: 0) {
-                    TrailAction(label: busy ? "Connecting…" : mode == .register ? "Create account" : "Sign in", icon: "person.crop.circle") {
-                        Task { await submit() }
-                    }.disabled(busy || !store.accountReady || !email.contains("@") || password.isEmpty || (mode == .register && (!oldEnough || password.count < 8)))
-                }.padding(.horizontal, 24).padding(.top, 6).background(.background)
-            }.navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { close(false) }.disabled(busy) } }
-        }.navigationViewStyle(.stack).interactiveDismissDisabled(busy)
-    }
-    private func submit() async {
-        guard !busy else { return }
-        busy = true; focus = nil; notice = ""
-        defer { busy = false }
-        do {
-            let result = try await store.service("return await window.unlockDrillService.authenticate(register, email, password)",
-                arguments: ["register": mode == .register, "email": email, "password": password])
-            guard result["ok"] as? Bool == true else { notice = result["error"] as? String ?? "Please try again."; return }
-            password = ""
-            if let account = result["account"] as? [String: Any], let address = account["email"] as? String {
-                store.useAccount(account["id"] as? String, email: address, adoptGuest: true)
-                close(true)
-            } else { notice = "Check your inbox to confirm your address, then choose Sign in." }
-        } catch { notice = "Couldn’t connect. Check your connection and try again." }
     }
 }

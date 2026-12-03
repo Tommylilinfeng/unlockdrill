@@ -8,6 +8,30 @@ extension Color {
     static let sand = Color(red: 1, green: 0.95, blue: 0.82)
     static let ink = Color(red: 0.12, green: 0.20, blue: 0.17)
     static let line = Color(red: 0.84, green: 0.89, blue: 0.85)
+    /// Style guide error red (#B3261E); always paired with an icon and text.
+    static let alert = Color(red: 0.70, green: 0.15, blue: 0.12)
+}
+
+/// A chunky button with a darker lip underneath that it presses down into.
+struct ChunkyButtonStyle: ButtonStyle {
+    var prominent = true
+    @Environment(\.isEnabled) private var enabled
+    @Environment(\.accessibilityReduceMotion) private var still
+    func makeBody(configuration: Configuration) -> some View {
+        let down = configuration.isPressed
+        let shape = RoundedRectangle(cornerRadius: 16)
+        configuration.label
+            .font(.system(.headline, design: .rounded).weight(.heavy)).multilineTextAlignment(.center)
+            .foregroundStyle(prominent ? Color.white : Color.pine)
+            .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 52)
+            .background(shape.fill(prominent ? Color.fern : Color.white))
+            .overlay { if !prominent { shape.strokeBorder(Color.line, lineWidth: 2) } }
+            .background(shape.fill(prominent ? Color.pine : Color.line).offset(y: down ? 0 : 4))
+            .offset(y: down ? 4 : 0).padding(.bottom, 4)
+            .opacity(enabled ? 1 : 0.55)
+            .animation(still ? nil : .easeOut(duration: 0.08), value: down)
+            .contentShape(shape)
+    }
 }
 
 struct TrailAction: View {
