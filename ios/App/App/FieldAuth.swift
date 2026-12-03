@@ -18,11 +18,14 @@ struct FieldAuth: View {
     @State private var formError: String?
     @State private var notice: String?
     @State private var inbox: String?
+    @State private var welcomed = false
     @FocusState private var focus: Input?
+    @Environment(\.accessibilityReduceMotion) private var still
     enum Input { case email, password }
-    let close: (Bool) -> Void
+    /// Called with the mode that succeeded, or nil when the student backs out.
+    let close: (AccountMode?) -> Void
 
-    init(store: TrailStore, initial: AccountMode, close: @escaping (Bool) -> Void) {
+    init(store: TrailStore, initial: AccountMode, close: @escaping (AccountMode?) -> Void) {
         self.store = store; _mode = State(initialValue: initial); self.close = close
     }
 
@@ -31,7 +34,7 @@ struct FieldAuth: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Button { close(false) } label: { Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48) }
+                Button { close(nil) } label: { Image(systemName: "chevron.left").font(.headline).frame(width: 48, height: 48) }
                     .accessibilityLabel("Back").disabled(busy)
                 Spacer()
             }.foregroundStyle(Color.pine).padding(.horizontal, 8)
@@ -101,8 +104,12 @@ struct FieldAuth: View {
                 }.padding(.horizontal, 24).padding(.bottom, 12)
             }
             VStack(spacing: 8) {
-                Button(busy ? "One moment…" : registering ? "Create account" : "Sign in with email") { Task { await submit() } }
-                    .buttonStyle(ChunkyButtonStyle()).disabled(busy)
+                Button { Task { await submit() } } label: {
+                    if welcomed {
+                        Label(registering ? "Account created" : "Signed in", systemImage: "checkmark.circle.fill")
+                            .transition(still ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
+                    } else { Text(busy ? "One moment…" : registering ? "Create account" : "Sign in with email") }
+                }.buttonStyle(ChunkyButtonStyle()).disabled(busy && !welcomed).allowsHitTesting(!busy)
                 HStack(spacing: 4) {
                     Text(registering ? "Already have an account?" : "New to UnlockDrill?").foregroundStyle(Color.quietInk)
                     Button(registering ? "Sign in" : "Create an account") { switchMode() }.fontWeight(.bold).foregroundStyle(Color.fern).disabled(busy)
@@ -143,6 +150,7 @@ struct FieldAuth: View {
         if let first = emailError ?? passwordError ?? ageError {
             focus = emailError != nil ? .email : passwordError != nil ? .password : nil
             UIAccessibility.post(notification: .announcement, argument: first)
+            Haptics.error()
             return false
         }
         if !store.accountReady {
@@ -162,13 +170,19 @@ struct FieldAuth: View {
             guard result["ok"] as? Bool == true else {
                 formError = friendly(result["error"] as? String)
                 UIAccessibility.post(notification: .announcement, argument: formError)
+                Haptics.error()
                 return
             }
             password = ""
             if let account = result["account"] as? [String: Any], let address = account["email"] as? String {
                 store.useAccount(account["id"] as? String, email: address, adoptGuest: true)
                 await store.pullJournal()
-                close(true)
+                // A short beat on the finished button, then the sheet slides away to the next step.
+                Haptics.success()
+                UIAccessibility.post(notification: .announcement, argument: registering ? "Account created" : "Signed in")
+                withAnimation(still ? nil : .spring(response: 0.35, dampingFraction: 0.7)) { welcomed = true }
+                try? await Task.sleep(nanoseconds: 650_000_000)
+                close(mode)
             } else { inbox = email.trimmingCharacters(in: .whitespaces) }
         } catch { formError = "Can’t reach UnlockDrill right now. Check your connection and try again." }
     }

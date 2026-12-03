@@ -237,3 +237,10 @@ struct TrailPress: ButtonStyle {
             .animation(still ? nil : .easeOut(duration: 0.12), value: configuration.isPressed)
     }
 }
+
+/// System haptics, which already follow the person's Settings › Sounds & Haptics choice.
+enum Haptics {
+    static func success() { UINotificationFeedbackGenerator().notificationOccurred(.success) }
+    static func error() { UINotificationFeedbackGenerator().notificationOccurred(.error) }
+    static func tap() { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+}

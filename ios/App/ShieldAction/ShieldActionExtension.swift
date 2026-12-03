@@ -28,8 +28,10 @@ class ShieldActionExtension: ShieldActionDelegate {
         guard !quiet else { done(.close); return }
 
         let content = UNMutableNotificationContent()
-        content.title = "Your question is ready"
-        content.body = "Tap to open UnlockDrill. Answer or skip one question, then your apps open for \(state.windowMinutes) minutes."
+        let questions = state.questionsPerUnlock == 1 ? "one question" : "\(state.questionsPerUnlock) questions"
+        content.title = state.questionsPerUnlock == 1 ? "Your question is ready" : "Your questions are ready"
+        content.body = "Tap here to open UnlockDrill. Answer or skip \(questions), then your apps open for \(state.windowMinutes) minutes."
+        content.sound = .default
         let request = UNNotificationRequest(identifier: BlockShared.notification, content: content, trigger: nil)
         UNUserNotificationCenter.current().add(request) { _ in done(.close) }
     }

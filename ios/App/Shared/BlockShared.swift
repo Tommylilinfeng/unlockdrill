@@ -10,11 +10,80 @@ enum BlockShared {
     static let stateKey = "unlockdrill.block.v1"
     static let unlockWindow = DeviceActivityName("unlockdrill.unlockWindow")
     static let pause = DeviceActivityName("unlockdrill.pause")
+    static let schedulePrefix = "unlockdrill.schedule."
     static let notification = "unlockdrill.question"
     static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
     static var store: ManagedSettingsStore { ManagedSettingsStore(named: .init("unlockdrill.blocked")) }
     /// DeviceActivity rejects schedules shorter than 15 minutes.
-    static let windows = [15, 30, 60]
+    static let windows = [15, 20, 30, 45, 60, 90, 120]
+    static let questionCounts = [1, 2, 3]
+    /// The system monitors at most 20 activities per app; schedules use one each, plus the unlock window and pause.
+    static let maxSchedules = 8
+
+    static func activity(for schedule: BlockSchedule) -> DeviceActivityName {
+        DeviceActivityName(schedulePrefix + schedule.id.uuidString)
+    }
+}
+
+/// A repeating block time, like "School nights, Sun–Thu, 4:00–10:00 PM". Times are minutes after midnight;
+/// an end earlier than the start runs past midnight into the next day.
+struct BlockSchedule: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var name = "School nights"
+    /// Calendar weekdays, 1 = Sunday through 7 = Saturday. An overnight block belongs to the day it starts.
+    var days: Set<Int> = [1, 2, 3, 4, 5]
+    var start = 16 * 60
+    var end = 22 * 60
+    var on = true
+
+    static let presets: [BlockSchedule] = [
+        BlockSchedule(name: "School nights", days: [1, 2, 3, 4, 5], start: 16 * 60, end: 22 * 60),
+        BlockSchedule(name: "School day", days: [2, 3, 4, 5, 6], start: 8 * 60, end: 15 * 60),
+        BlockSchedule(name: "Bedtime", days: Set(1...7), start: 22 * 60, end: 7 * 60),
+        BlockSchedule(name: "Weekend mornings", days: [1, 7], start: 9 * 60, end: 12 * 60),
+    ]
+
+    var overnight: Bool { end < start }
+    var minutes: Int { overnight ? 24 * 60 - start + end : end - start }
+    var isValid: Bool { !days.isEmpty && minutes >= 15 }
+
+    func contains(_ date: Date, calendar: Calendar = .current) -> Bool {
+        guard on, isValid else { return false }
+        let parts = calendar.dateComponents([.weekday, .hour, .minute], from: date)
+        let weekday = parts.weekday ?? 1
+        let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+        if !overnight { return days.contains(weekday) && minute >= start && minute < end }
+        let yesterday = weekday == 1 ? 7 : weekday - 1
+        return (days.contains(weekday) && minute >= start) || (days.contains(yesterday) && minute < end)
+    }
+
+    /// The next time this block starts after `date`, if it ever does.
+    func nextStart(after date: Date, calendar: Calendar = .current) -> Date? {
+        guard on, isValid else { return nil }
+        let today = calendar.startOfDay(for: date)
+        for offset in 0...7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today),
+                  days.contains(calendar.component(.weekday, from: day)),
+                  let begin = calendar.date(byAdding: .minute, value: start, to: day), begin > date else { continue }
+            return begin
+        }
+        return nil
+    }
+
+    /// When the block that contains `date` ends.
+    func end(containing date: Date, calendar: Calendar = .current) -> Date? {
+        guard contains(date, calendar: calendar) else { return nil }
+        let today = calendar.startOfDay(for: date)
+        let minute = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
+        let day = overnight && minute >= start ? calendar.date(byAdding: .day, value: 1, to: today) : today
+        return day.flatMap { calendar.date(byAdding: .minute, value: end, to: $0) }
+    }
+
+    /// A daily repeating DeviceActivity interval. The monitor extension checks the weekday itself.
+    var interval: DeviceActivitySchedule {
+        DeviceActivitySchedule(intervalStart: DateComponents(hour: start / 60, minute: start % 60),
+                               intervalEnd: DateComponents(hour: end / 60, minute: end % 60), repeats: true)
+    }
 }
 
 struct BlockState: Codable, Equatable {
@@ -27,6 +96,12 @@ struct BlockState: Codable, Equatable {
     var requestedAt: Date?
     var notifiedAt: Date?
     var nextQuestion = 0
+    /// False blocks whenever blocking is on; true blocks only inside `schedules`.
+    var scheduled = false
+    var schedules: [BlockSchedule] = []
+    var questionsPerUnlock = 1
+    /// Saved by the app so the shield can say how the question will arrive. Nil until the app checks.
+    var notificationsAllowed: Bool?
 
     init() {}
 
@@ -40,7 +115,12 @@ struct BlockState: Codable, Equatable {
         requestedAt = try c.decodeIfPresent(Date.self, forKey: .requestedAt)
         notifiedAt = try c.decodeIfPresent(Date.self, forKey: .notifiedAt)
         nextQuestion = try c.decodeIfPresent(Int.self, forKey: .nextQuestion) ?? 0
+        scheduled = try c.decodeIfPresent(Bool.self, forKey: .scheduled) ?? false
+        schedules = (try? c.decodeIfPresent([BlockSchedule].self, forKey: .schedules)) ?? []
+        questionsPerUnlock = try c.decodeIfPresent(Int.self, forKey: .questionsPerUnlock) ?? 1
+        notificationsAllowed = try c.decodeIfPresent(Bool.self, forKey: .notificationsAllowed)
         if !BlockShared.windows.contains(windowMinutes) { windowMinutes = 30 }
+        if !BlockShared.questionCounts.contains(questionsPerUnlock) { questionsPerUnlock = 1 }
     }
 
     static func load() -> BlockState {
@@ -59,8 +139,18 @@ struct BlockState: Codable, Equatable {
     func isUnlocked(at now: Date = Date()) -> Bool { unlockedUntil.map { $0 > now } ?? false }
     func isPaused(at now: Date = Date()) -> Bool { pausedUntil.map { $0 > now } ?? false }
 
+    /// The schedules the system should watch. Empty when blocking is off or runs all the time.
+    var activeSchedules: [BlockSchedule] {
+        enabled && scheduled ? schedules.filter { $0.on && $0.isValid } : []
+    }
+
+    /// True inside a block time: always when not on a schedule, otherwise inside any active schedule.
+    func inBlockTime(at now: Date = Date()) -> Bool {
+        !scheduled || activeSchedules.contains { $0.contains(now) }
+    }
+
     func shouldShield(at now: Date = Date()) -> Bool {
-        enabled && hasSelection && !isUnlocked(at: now) && !isPaused(at: now)
+        enabled && hasSelection && inBlockTime(at: now) && !isUnlocked(at: now) && !isPaused(at: now)
     }
 
     /// Drops windows that have ended. `slack` lets the monitor extension treat an interval that ends now as over.
