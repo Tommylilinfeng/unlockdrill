@@ -31,7 +31,7 @@ struct FieldHome: View {
         .sheet(isPresented: $blocking) {
             NavigationView {
                 BlockSettings(blocker: blocker).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { blocking = false } } }
-            }.navigationViewStyle(.stack)
+            }.navigationViewStyle(.stack).tint(.fern)
         }
         .alert("Privacy", isPresented: $showPrivacy) {
             Button("Done", role: .cancel) {}

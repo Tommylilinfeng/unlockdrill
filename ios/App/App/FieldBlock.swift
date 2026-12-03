@@ -64,7 +64,7 @@ struct BlockSettings: View {
             }
             if !blocker.notice.isEmpty { Section { Text(blocker.notice) } }
         }
-        .navigationTitle("App blocking")
+        .navigationTitle("App blocking").tint(.fern)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
         .onChange(of: selection) { blocker.choose($0) }
         .onAppear { blocker.refresh() }

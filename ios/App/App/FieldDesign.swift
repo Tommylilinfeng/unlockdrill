@@ -48,9 +48,10 @@ struct TrailAction: View {
             }.frame(maxWidth: .infinity).padding(.vertical, 10)
         }.controlSize(.large)
         if #available(iOS 26.0, *), !solid {
-            if prominent { button.buttonStyle(.glassProminent).tint(.fern) }
+            // White label set explicitly: screens set an ink foreground that would otherwise win.
+            if prominent { button.buttonStyle(.glassProminent).tint(.fern).foregroundStyle(.white) }
             else { button.buttonStyle(.glass).foregroundStyle(Color.pine) }
-        } else if prominent { button.buttonStyle(.borderedProminent).tint(.fern) }
+        } else if prominent { button.buttonStyle(.borderedProminent).tint(.fern).foregroundStyle(.white) }
         else { button.buttonStyle(.bordered).tint(.pine) }
     }
 }
