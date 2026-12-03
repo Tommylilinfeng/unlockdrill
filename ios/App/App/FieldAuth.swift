@@ -109,7 +109,7 @@ struct FieldAuth: View {
                         Label(registering ? "Account created" : "Signed in", systemImage: "checkmark.circle.fill")
                             .transition(still ? .opacity : .scale(scale: 0.6).combined(with: .opacity))
                     } else { Text(busy ? "One moment…" : registering ? "Create account" : "Sign in with email") }
-                }.buttonStyle(ChunkyButtonStyle()).disabled(busy || welcomed)
+                }.buttonStyle(ChunkyButtonStyle()).disabled(busy && !welcomed).allowsHitTesting(!busy)
                 HStack(spacing: 4) {
                     Text(registering ? "Already have an account?" : "New to UnlockDrill?").foregroundStyle(Color.quietInk)
                     Button(registering ? "Sign in" : "Create an account") { switchMode() }.fontWeight(.bold).foregroundStyle(Color.fern).disabled(busy)

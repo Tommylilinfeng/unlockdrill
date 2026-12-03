@@ -47,7 +47,7 @@ struct FieldHome: View {
         .overlay {
             // Shown as soon as the saved sign-in has been read, signed in or not, so blocked apps always have a way out.
             if blocker.asking && store.accountChecked {
-                UnlockQuestion(store: store, blocker: blocker)
+                UnlockQuestion(store: store, blocker: blocker).accessibilityAddTraits(.isModal)
                     .transition(still ? .opacity : .move(edge: .bottom)).zIndex(1)
             }
         }
