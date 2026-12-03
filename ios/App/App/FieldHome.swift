@@ -9,6 +9,7 @@ struct FieldHome: View {
     @State private var confirmDelete = false
     @State private var accountMessage = ""
     @State private var showPrivacy = false
+    @Environment(\.accessibilityReduceMotion) private var still
 
     var body: some View {
         Group {
@@ -20,12 +21,12 @@ struct FieldHome: View {
                     journal.tabItem { Label("Journal", systemImage: "book.closed.fill") }.tag(1)
                     settings.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }.tag(2)
                 }
-            } else { FieldEntry(store: store) }
+                .transition(.opacity)
+            } else { FieldEntry(store: store, blocker: blocker).transition(.opacity) }
         }.tint(.fern).preferredColorScheme(.light)
         .fullScreenCover(item: $cover) { cover in
             switch cover {
             case .lesson(let visit): FieldLesson(store: store, visit: visit) { self.cover = nil }
-            case .unlock: UnlockQuestion(store: store, blocker: blocker)
             }
         }
         .sheet(isPresented: $blocking) {
@@ -40,8 +41,17 @@ struct FieldHome: View {
         .onAppear { blocker.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in blocker.refresh() }
         .onChange(of: blocker.asking) { asking in
-            if asking { blocking = false; cover = .unlock } else if case .unlock = cover { cover = nil }
+            // The question sits above everything, so close anything presented rather than racing to present over it.
+            if asking { blocking = false; cover = nil }
         }
+        .overlay {
+            // Shown as soon as the saved sign-in has been read, signed in or not, so blocked apps always have a way out.
+            if blocker.asking && store.accountChecked {
+                UnlockQuestion(store: store, blocker: blocker)
+                    .transition(still ? .opacity : .move(edge: .bottom)).zIndex(1)
+            }
+        }
+        .animation(still ? nil : .easeInOut(duration: 0.28), value: blocker.asking)
     }
 
     private var practice: some View {
@@ -187,9 +197,9 @@ struct FieldHome: View {
 }
 
 enum Cover: Identifiable {
-    case lesson(LessonVisit), unlock
+    case lesson(LessonVisit)
     var id: String {
-        switch self { case .lesson(let visit): return visit.id.uuidString; case .unlock: return "unlock" }
+        switch self { case .lesson(let visit): return visit.id.uuidString }
     }
 }
 
