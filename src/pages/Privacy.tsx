@@ -23,8 +23,10 @@ export default function Privacy() {
         </ul>
         <h2>What stays on your phone</h2>
         <p>The app you chose, how often, whether you paused, and which questions you’ve seen. If you’re not signed in, your practice history stays here too.</p>
+        <h2>App blocking in the iPhone app</h2>
+        <p>If you turn on app blocking, Apple’s Screen Time asks for your permission first. UnlockDrill then receives private tokens for the apps you pick, never their names, and never how long or how often you use them. Your choices, your unlock windows and your pauses stay on your iPhone and are never sent to us. The notification that opens your question is created on your phone. You can turn blocking off in the app, or remove UnlockDrill’s access in iPhone Settings › Screen Time.</p>
         <h2>Deleting your data</h2>
-        <p>Ask us and we’ll delete your account, your practice history, and any waitlist email tied to you. Deleting an account removes its saved progress with it.</p>
+        <p>In the iPhone app, go to Settings › Delete account. That deletes your account, the practice history saved with it, and any waitlist email under the same address right away. You can also ask us and we’ll do the same. Deleting the app removes everything it kept on your phone.</p>
       </div>
     </Shell>
   );

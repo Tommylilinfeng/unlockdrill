@@ -33,6 +33,15 @@ const service = {
     }
     return result;
   },
+  /** App Store 5.1.1(v): deletion starts in the app. Needs public.delete_own_account() from supabase/schema.sql. */
+  async deleteAccount() {
+    const client = supabase();
+    if (!client) return { ok: false, error: 'Online accounts are unavailable on this build.' };
+    const { error } = await client.rpc('delete_own_account');
+    if (error) return { ok: false, error: 'Couldn’t delete your account. Try again in a moment.' };
+    await signOut();
+    return { ok: true };
+  },
   async logout() {
     await signOut();
     return currentAccount() === null;
