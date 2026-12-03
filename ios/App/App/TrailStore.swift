@@ -60,6 +60,8 @@ final class TrailStore: ObservableObject {
     @Published var accountEmail: String?
     @Published var accountReady = false
     @Published var serviceAvailable = false
+    /// False until the saved sign-in has been read, so the app doesn't flash the sign-in screen.
+    @Published var accountChecked = false
     weak var web: WKWebView?
     let bank: [Item]
 
@@ -129,6 +131,7 @@ final class TrailStore: ObservableObject {
     }
 
     func connect() async {
+        defer { accountChecked = true }
         guard let web else { return }
         for _ in 0..<50 {
             if Task.isCancelled { return }
@@ -188,7 +191,7 @@ final class TrailStore: ObservableObject {
         }
     }
 
-    /// After the account is deleted online, forget its notebook here and continue as a guest.
+    /// After the account is deleted online, forget its notebook here and return to sign-in.
     func dropAccount() {
         let deleted = storageKey
         useAccount(nil, email: nil)

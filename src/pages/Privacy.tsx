@@ -10,11 +10,11 @@ export default function Privacy() {
         <p className="lead">UnlockDrill is a student project from Columbia’s Startup Studio. Here’s exactly what it collects.</p>
       </div>
       <div className="wrap narrow prose">
-        <h2>Adults only</h2>
-        <p>UnlockDrill is for people 18 and over. We don’t knowingly collect anything from anyone younger. If you’re under 18, please don’t sign up.</p>
+        <h2>Who it’s for</h2>
+        <p>The UnlockDrill iPhone app is for people 13 and over. This website’s signup is for people 18 and over. We don’t knowingly collect personal information from children under 13. If you think a child under 13 has an account, ask us and we’ll delete it.</p>
         <h2>What we collect</h2>
         <ul className="group">
-          <li className="grow"><div><p className="grow-title">Your account, if you make one</p><p className="grow-sub">Your name, email and password, through Supabase Auth. Passwords are stored hashed by Supabase; we never see them. An account is optional: single questions work without one. The diagnostic needs one so its results are saved.</p></div></li>
+          <li className="grow"><div><p className="grow-title">Your account, if you make one</p><p className="grow-sub">Your name, email and password, through Supabase Auth. Passwords are stored hashed by Supabase; we never see them. On this website an account is optional: single questions work without one, and the diagnostic needs one so its results are saved. The iPhone app needs an account to practice.</p></div></li>
           <li className="grow"><div><p className="grow-title">Lessons on this device</p><p className="grow-sub">Your weekly goal and last subject scores stay on this device. Save and exit also keeps your question IDs and choices here so you can resume from Practice. Finishing the lesson clears that saved checkpoint.</p></div></li>
           <li className="grow"><div><p className="grow-title">Your practice history, when signed in</p><p className="grow-sub">Which questions you answered, the topic, whether you got them right, any mistake tags you chose, your diagnostic result, and your invite code. It’s saved to your account so your profile works on any device. Only you can read it.</p></div></li>
           <li className="grow"><div><p className="grow-title">Earlier waitlist signups</p><p className="grow-sub">If you joined the old waitlist, we kept your email, the page you signed up on, and where you came from (link tags and referrer), to email you once.</p></div></li>

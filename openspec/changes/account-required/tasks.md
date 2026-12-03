@@ -1,0 +1,6 @@
+- [x] Remove guest entry points from onboarding, the account sheet and Settings; gate the main tabs on a signed-in account.
+- [x] Change the age confirmation and app copy to 13+; update the privacy page and OpenSpec context.
+- [x] Turn blocking off on sign-out and account deletion.
+- [x] Checks run: Simulator Debug build, generic-device Release build (signing off), web build, lint, tests, validator; walked onboarding in Simulator.
+- [ ] Team: confirm the course rule on minors' data (`src/config/exam.ts`) before release.
+- [ ] Decide whether to sync the native journal to the account (App Store 5.1.1(v) risk).
