@@ -187,6 +187,8 @@ final class TrailStore: ObservableObject {
             next.onboarded = next.onboarded || guest.onboarded
             next.imported = next.imported || guest.imported
         }
+        // Signing back in waits for a fresh pull before pushing, so a stale copy can't overwrite newer lessons.
+        syncedKey = nil
         storageKey = nextKey
         book = next
         defaults.set(userID, forKey: Self.ownerKey)
@@ -210,9 +212,10 @@ final class TrailStore: ObservableObject {
         let key = storageKey
         guard let result = try? await service("return await window.unlockDrillService.loadJournal()"),
               result["ok"] as? Bool == true, key == storageKey else { return }
-        if let object = result["journal"], !(object is NSNull),
-           let data = try? JSONSerialization.data(withJSONObject: object),
-           let remote = try? Self.syncDecoder.decode(Notebook.self, from: data) {
+        if let object = result["journal"], !(object is NSNull) {
+            // A saved journal this version can't read stays unsynced, so pushing never replaces it.
+            guard let data = try? JSONSerialization.data(withJSONObject: object),
+                  let remote = try? Self.syncDecoder.decode(Notebook.self, from: data) else { return }
             book = Self.merge(book, remote)
         }
         syncedKey = key
