@@ -24,16 +24,22 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let ink = UIColor(red: 0.15, green: 0.17, blue: 0.18, alpha: 1)
         let quiet = UIColor(red: 0.35, green: 0.39, blue: 0.40, alpha: 1)
         let forest = UIColor(red: 0.13, green: 0.40, blue: 0.30, alpha: 1)
-        let minutes = BlockState.load().windowMinutes
+        let state = BlockState.load()
+        let app = name ?? "this app"
+        let questions = state.questionsPerUnlock == 1 ? "one SAT question" : "\(state.questionsPerUnlock) SAT questions"
+        // Without notification permission the shield can't hand over the question, so it says where to find it.
+        let subtitle = state.notificationsAllowed == false
+            ? "Open UnlockDrill and answer \(questions) to open \(app) for \(state.windowMinutes) minutes. Right or wrong, it counts, and you can skip."
+            : "Tap below and UnlockDrill sends a notification. Tap it, answer \(questions), and \(app) opens for \(state.windowMinutes) minutes. Right or wrong, it counts, and you can skip."
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialLight,
             backgroundColor: UIColor(red: 0.99, green: 0.99, blue: 0.98, alpha: 1),
             icon: UIImage(named: "ShieldMark"),
-            title: .init(text: "One question first", color: ink),
-            subtitle: .init(text: "Answer one SAT question in UnlockDrill to open \(name ?? "this app") for \(minutes) minutes. Right or wrong, it counts, and you can skip it.", color: quiet),
-            primaryButtonLabel: .init(text: "Get my question", color: .white),
+            title: .init(text: state.questionsPerUnlock == 1 ? "One question first" : "\(state.questionsPerUnlock) questions first", color: ink),
+            subtitle: .init(text: subtitle, color: quiet),
+            primaryButtonLabel: .init(text: state.notificationsAllowed == false ? "OK" : "Send my question", color: .white),
             primaryButtonBackgroundColor: forest,
-            secondaryButtonLabel: .init(text: "Close", color: forest)
+            secondaryButtonLabel: state.notificationsAllowed == false ? nil : .init(text: "Close", color: forest)
         )
     }
 }
