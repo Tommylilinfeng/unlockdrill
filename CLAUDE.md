@@ -37,6 +37,8 @@ cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App -configuration R
 
 Use `xcrun simctl list devices available` if that simulator name is missing.
 
+Release to App Store Connect with `scripts/ios-release.sh [build-number]`. It needs the owner setup listed in `docs/ios/app-store-readiness.md` › Uploading. Never upload without being asked.
+
 ## iOS app layout
 
 - SwiftUI screens live in `ios/App/App/` (`FieldHome`, `FieldLesson`, `FieldEntry`, `FieldBlock`). Capacitor only hosts a hidden WKWebView that runs Supabase account calls through `window.unlockDrillService` (`src/lib/iosServices.ts`).
@@ -49,5 +51,6 @@ Use `xcrun simctl list devices available` if that simulator name is missing.
 - Screen Time authorization, shields and DeviceActivity schedules do not work in Simulator. Never report device behavior from a Simulator run.
 - Save `BlockState` before calling `DeviceActivityCenter.stopMonitoring`, because stopping wakes the monitor extension, which reads that state.
 - `DeviceActivitySchedule` rejects intervals shorter than 15 minutes.
+- The notebook syncs to `user_progress.data.native`. Website progress lives in the same `data` object, so write through `mergeAccountData` in `src/lib/progress.ts`, never a whole-row upsert.
 - `Notebook` in `TrailStore.swift` uses synthesized `Codable`. Adding a field without a custom decoder makes existing saved data fail to decode and resets the learner's progress. Put new state in its own store, or add `decodeIfPresent` handling.
 - Every new target that reads UserDefaults needs its own `PrivacyInfo.xcprivacy`.

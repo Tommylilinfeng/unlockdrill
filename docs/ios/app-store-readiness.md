@@ -12,6 +12,8 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 | Privacy manifest for every executable, with required-reason codes for UserDefaults (CA92.1 own data, 1C8F.1 App Group) | [Required reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) | `ios/App/App/PrivacyInfo.xcprivacy`, one per extension. Capacitor 8.6.3 ships its own. |
 | Screen Time data stays on the device, never used for ads or shared | DPLA 3.3.3(P) | `ios/App/Shared/BlockShared.swift` (App Group only, no network) |
 | No forced permissions; practice works if Screen Time or notifications are declined | 5.1.1(iv) | Blocking is opt-in; notification permission is asked when blocking is turned on |
+| Journal and progress sync to the account, so the required sign-in has a real purpose | 5.1.1(v) | `TrailStore.pullJournal` / `schedulePush`, stored under `native` in `user_progress.data` |
+| Password reset available from sign-in | 2.1 (a locked-out reviewer can't continue) | "Forgot password?" → email → unlockdrill.com/reset |
 | Minimum age 13, confirmed at signup; no 18+ gate in the app | 2.3.6, 5.1.4; COPPA (under 13) | `FieldAccount` ("I’m 13 or older"), privacy page |
 | Never trap the user | 2.5.9; AGENTS.md | Shield "Close", question "Not now" and "Skip", pause, turn off |
 | Trademark notice in the app | 5.2.1; [College Board guidelines](https://privacy.collegeboard.org/copyright-trademark/guidelines) | Settings footer |
@@ -32,14 +34,14 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
    - State "for ages 13 and up" in the description.
    - **Check the course rule:** `src/config/exam.ts` says the course bars collecting data from minors. Accounts from 13–17-year-olds collect their emails, so confirm with the instructor first.
    - Get legal advice on minors' data: EU consent ages run up to 16, and state age-assurance laws (Texas SB2420, Utah) may require Apple's Declared Age Range API.
-6. **Account required: review risk.** Guideline 5.1.1(v): "If your app doesn't include significant account-based features, let people use it without a login." The native app now requires an account, but lessons and the journal are stored only on the iPhone, so a reviewer may reject the login requirement. The strongest fix is to sync the journal and progress to the account (`user_progress`), so signing in restores them on a new phone. Otherwise, explain the account's purpose in the review notes.
+6. **Account required.** Guideline 5.1.1(v) allows a required login only for "significant account-based features". The journal and progress now sync to the account and come back on a new phone, so say that in the review notes. Also add `https://unlockdrill.com/reset` to Supabase › Authentication › URL Configuration › Redirect URLs, or reset links fall back to the Site URL and won't open the reset form.
 7. **App Store Connect metadata:**
    - Keep "SAT" out of the app name and icon (4.1(c), 2.3.7). Use it descriptively in the subtitle or description, with the College Board notice.
    - Describe it as a focus and productivity tool that uses Screen Time (2.5.1, DPLA 3.3.3(P)).
    - Privacy label: Email Address and User ID, linked to the user, used for App Functionality, no tracking. Add Product Interaction if lesson progress syncs to Supabase. Screen Time selections are not collected.
    - Privacy policy URL, support URL, iPhone screenshots.
 8. **Review notes (4,000-byte limit):**
-   - An account is required. Put a demo account that never expires in App Review Information, and say why the account is needed.
+   - An account is required. Use the demo account `demo@unlockdrill.com` (password kept outside the repo; ask Kushaan) in App Review Information, and say the account syncs the journal across devices.
    - Steps: Settings › App blocking › Allow Screen Time access › Choose apps › Block these apps › open a blocked app › Get my question › tap the notification › answer or skip › the app opens for the window.
    - Where to find pause and turn off.
    - State that Screen Time data never leaves the device.
@@ -51,3 +53,23 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 - Shield, notification handoff and re-blocking on a real device.
 - Whether extensions still need separate entitlement requests.
 - How `.individual` authorization behaves for under-18 accounts in Family Sharing.
+
+## Uploading to App Store Connect
+
+Status on December 3, 2026: a probe export showed the team can create App Store distribution profiles, and the four App IDs now exist. The export stopped because none of the four profiles include Family Controls, so no build with app blocking can be uploaded until Apple approves the distribution request.
+
+One-time setup (owner):
+
+1. Request **Family Controls (Distribution)** for `com.unlockdrill.app`, `.ShieldConfiguration`, `.ShieldAction` and `.ActivityMonitor` at <https://developer.apple.com/contact/request/family-controls-distribution>. Say it is a self-control app: students pick their own apps to block, and one SAT question unlocks them for a set time; no data leaves the device.
+2. In [App Store Connect](https://appstoreconnect.apple.com) › Apps › **+** › New App: iOS, name (not "SAT …"; see the trademark row above), primary language, bundle ID `com.unlockdrill.app`, SKU such as `unlockdrill-ios`.
+3. Plug in your iPhone, open `ios/App/App.xcworkspace` in Xcode, choose your phone and press Run once. This registers the device, which archiving with automatic signing needs, and lets you test blocking for real.
+
+Each upload, after approval:
+
+```sh
+scripts/ios-release.sh          # build number defaults to the current date and time
+```
+
+Or in Xcode: choose **Any iOS Device**, then **Product › Archive**, then in the Organizer **Distribute App › App Store Connect › Upload**.
+
+Then in App Store Connect: wait for processing, answer export compliance (already answered by `ITSAppUsesNonExemptEncryption`), add internal testers under **TestFlight**, and test on real phones. When it's ready, fill in the version page (screenshots, description, privacy label, age rating, review notes from step 8 above) and **Submit for Review**.
