@@ -12,6 +12,7 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 | Privacy manifest for every executable, with required-reason codes for UserDefaults (CA92.1 own data, 1C8F.1 App Group) | [Required reason API](https://developer.apple.com/documentation/bundleresources/describing-use-of-required-reason-api) | `ios/App/App/PrivacyInfo.xcprivacy`, one per extension. Capacitor 8.6.3 ships its own. |
 | Screen Time data stays on the device, never used for ads or shared | DPLA 3.3.3(P) | `ios/App/Shared/BlockShared.swift` (App Group only, no network) |
 | No forced permissions; practice works if Screen Time or notifications are declined | 5.1.1(iv) | Blocking is opt-in; notification permission is asked when blocking is turned on |
+| Minimum age 13, confirmed at signup; no 18+ gate in the app | 2.3.6, 5.1.4; COPPA (under 13) | `FieldAccount` ("I’m 13 or older"), privacy page |
 | Never trap the user | 2.5.9; AGENTS.md | Shield "Close", question "Not now" and "Skip", pause, turn off |
 | Trademark notice in the app | 5.2.1; [College Board guidelines](https://privacy.collegeboard.org/copyright-trademark/guidelines) | Settings footer |
 | Export compliance flag | [Encryption export](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) | `ITSAppUsesNonExemptEncryption = NO` in Info.plist |
@@ -26,19 +27,24 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 2. **Request the Family Controls distribution entitlement** as Account Holder at <https://developer.apple.com/contact/request/family-controls-distribution> for the app and each extension bundle ID. Apple's docs ask for one request per extension. A DTS engineer said in April 2026 that approval is now per team, but filing all four is the safe choice. Apple publishes no timeline; forum reports range from a day to more than two weeks. Without it, an App Store distribution profile can't include the entitlement.
 3. **Run `delete_own_account()`** from `supabase/schema.sql` in the Supabase SQL editor, then test deletion with a throwaway account.
 4. **Add a contact address** to the privacy page for deletion requests. It still has none.
-5. **Decide the audience (owner decision).** The app says "adults 18 and over", but SAT students are mostly 16 or 17. Answer Apple's age rating questionnaire honestly (2.3.6). Either keep the 18+ positioning in all metadata, or plan for minors (5.1.4, COPPA, and state age-assurance laws such as Texas SB2420). Get legal advice before the second option.
-6. **App Store Connect metadata:**
+5. **Age rating.** The app is for ages 13 and up (owner decision, December 2, 2026).
+   - Apple's rating describes content, not your minimum age. Answer the questionnaire honestly (2.3.6). Original SAT questions with no mature content, no user-to-user chat and no web browsing will likely rate 4+ or 9+.
+   - State "for ages 13 and up" in the description.
+   - **Check the course rule:** `src/config/exam.ts` says the course bars collecting data from minors. Accounts from 13–17-year-olds collect their emails, so confirm with the instructor first.
+   - Get legal advice on minors' data: EU consent ages run up to 16, and state age-assurance laws (Texas SB2420, Utah) may require Apple's Declared Age Range API.
+6. **Account required: review risk.** Guideline 5.1.1(v): "If your app doesn't include significant account-based features, let people use it without a login." The native app now requires an account, but lessons and the journal are stored only on the iPhone, so a reviewer may reject the login requirement. The strongest fix is to sync the journal and progress to the account (`user_progress`), so signing in restores them on a new phone. Otherwise, explain the account's purpose in the review notes.
+7. **App Store Connect metadata:**
    - Keep "SAT" out of the app name and icon (4.1(c), 2.3.7). Use it descriptively in the subtitle or description, with the College Board notice.
    - Describe it as a focus and productivity tool that uses Screen Time (2.5.1, DPLA 3.3.3(P)).
    - Privacy label: Email Address and User ID, linked to the user, used for App Functionality, no tracking. Add Product Interaction if lesson progress syncs to Supabase. Screen Time selections are not collected.
    - Privacy policy URL, support URL, iPhone screenshots.
-7. **Review notes (4,000-byte limit):**
-   - Guest mode works, so no account is needed. Provide a demo account anyway for the account and deletion flow.
+8. **Review notes (4,000-byte limit):**
+   - An account is required. Put a demo account that never expires in App Review Information, and say why the account is needed.
    - Steps: Settings › App blocking › Allow Screen Time access › Choose apps › Block these apps › open a blocked app › Get my question › tap the notification › answer or skip › the app opens for the window.
    - Where to find pause and turn off.
    - State that Screen Time data never leaves the device.
    - Attach a screen recording from a real iPhone, since Screen Time doesn't run in Simulator.
-8. **Build with Xcode 26 / iOS 26 SDK**, required for uploads since April 28, 2026. This Mac has Xcode 26.3.
+9. **Build with Xcode 26 / iOS 26 SDK**, required for uploads since April 28, 2026. This Mac has Xcode 26.3.
 
 ## Not verified
 
