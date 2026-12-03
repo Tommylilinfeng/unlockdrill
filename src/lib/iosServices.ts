@@ -1,7 +1,7 @@
 // The installed app uses the same WKWebView origin as the earlier Capacitor build.
 // SwiftUI owns the visible screens. Only account operations and legacy data cross here.
-import { currentAccount, signIn, signOut, signUp, supabase } from './account';
-import { adoptGuestProgress, syncProgress } from './progress';
+import { currentAccount, requestPasswordReset, signIn, signOut, signUp, supabase } from './account';
+import { adoptGuestProgress, mergeAccountData, readAccountData, syncProgress } from './progress';
 
 function stored(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -33,6 +33,13 @@ const service = {
     }
     return result;
   },
+  /** The native journal lives under `native` in the account's user_progress row. */
+  async loadJournal() {
+    return { ok: true, journal: await readAccountData('native') };
+  },
+  async saveJournal(journal: unknown) {
+    return { ok: await mergeAccountData({ native: journal }) };
+  },
   /** App Store 5.1.1(v): deletion starts in the app. Needs public.delete_own_account() from supabase/schema.sql. */
   async deleteAccount() {
     const client = supabase();
@@ -41,6 +48,9 @@ const service = {
     if (error) return { ok: false, error: 'Couldn’t delete your account. Try again in a moment.' };
     await signOut();
     return { ok: true };
+  },
+  async resetPassword(email: string) {
+    return requestPasswordReset(email);
   },
   async logout() {
     await signOut();

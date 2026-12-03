@@ -38,6 +38,7 @@ const routes = [
   ['thanks', 'You’re on the waitlist: UnlockDrill'],
   ['privacy', 'Privacy: UnlockDrill'],
   ['signin', 'Sign in: UnlockDrill'],
+  ['reset', 'Choose a new password: UnlockDrill'],
   ['profile', 'Your profile: UnlockDrill'],
   ['diagnostic', 'Diagnostic: UnlockDrill'],
 ];
