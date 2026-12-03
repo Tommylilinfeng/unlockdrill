@@ -85,11 +85,13 @@ export function mergeAccountData(patch: Record<string, unknown>): Promise<boolea
 }
 
 /** Reads one top-level key from the account's `data` row, or null when signed out or missing. */
+/** Throws when the read fails, so callers never mistake "couldn't read" for "nothing saved" and overwrite it. */
 export async function readAccountData(key: string): Promise<unknown> {
   const a = currentAccount();
   const sb = supabase();
-  if (!a || !sb) return null;
-  const { data } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  if (!a || !sb) throw new Error('Not signed in.');
+  const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  if (error) throw error;
   return ((data?.data ?? {}) as Record<string, unknown>)[key] ?? null;
 }
 
@@ -98,7 +100,9 @@ export async function syncProgress(): Promise<void> {
   const a = currentAccount();
   const sb = supabase();
   if (!a || !sb) return;
-  const { data } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
+  // A failed read must not push this device's copy over the saved one.
+  if (error) return;
   const remote = (data?.data ?? null) as Partial<Progress> | null;
   const local = loadProgress();
   if (remote) {

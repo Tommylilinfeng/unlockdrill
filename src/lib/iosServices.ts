@@ -35,7 +35,11 @@ const service = {
   },
   /** The native journal lives under `native` in the account's user_progress row. */
   async loadJournal() {
-    return { ok: true, journal: await readAccountData('native') };
+    try {
+      return { ok: true, journal: await readAccountData('native') };
+    } catch {
+      return { ok: false, journal: null };
+    }
   },
   async saveJournal(journal: unknown) {
     return { ok: await mergeAccountData({ native: journal }) };
