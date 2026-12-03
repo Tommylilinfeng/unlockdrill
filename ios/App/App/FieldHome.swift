@@ -7,13 +7,14 @@ struct FieldHome: View {
     @State private var cover: Cover?
     @State private var blocking = false
     @State private var confirmDelete = false
-    @State private var account: AccountMode?
     @State private var accountMessage = ""
     @State private var showPrivacy = false
 
     var body: some View {
         Group {
-            if store.book.onboarded {
+            if !store.accountChecked {
+                ProgressView("Opening your trail…").tint(.fern).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white)
+            } else if store.book.onboarded && store.accountEmail != nil {
                 TabView(selection: $tab) {
                     practice.tabItem { Label("Practice", systemImage: "map.fill") }.tag(0)
                     journal.tabItem { Label("Journal", systemImage: "book.closed.fill") }.tag(1)
@@ -32,10 +33,9 @@ struct FieldHome: View {
                 BlockSettings(blocker: blocker).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { blocking = false } } }
             }.navigationViewStyle(.stack)
         }
-        .sheet(item: $account) { mode in FieldAccount(store: store, initial: mode) { _ in account = nil } }
         .alert("Privacy", isPresented: $showPrivacy) {
             Button("Done", role: .cancel) {}
-        } message: { Text("Your plan, saved answers and journal stay on this iPhone. App blocking uses Apple’s Screen Time: UnlockDrill gets private tokens for the apps you pick, never their names or how you use them, and they stay on this iPhone. If you use an online account, Supabase processes your email and password. The native lessons do not send answers or analytics events. UnlockDrill is independent SAT practice for adults 18 and over.") }
+        } message: { Text("Your plan, saved answers and journal stay on this iPhone. App blocking uses Apple’s Screen Time: UnlockDrill gets private tokens for the apps you pick, never their names or how you use them, and they stay on this iPhone. Your account’s email and password are processed by Supabase. The native lessons do not send answers or analytics events. UnlockDrill is independent SAT practice for ages 13 and up.") }
         .task { await store.connect() }
         .onAppear { blocker.refresh() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in blocker.refresh() }
@@ -135,6 +135,7 @@ struct FieldHome: View {
                 accountMessage = result["error"] as? String ?? "Couldn’t delete your account. Try again."
                 return
             }
+            await blocker.setEnabled(false)
             store.dropAccount()
             tab = 0
             accountMessage = "Your account was deleted."
@@ -153,15 +154,12 @@ struct FieldHome: View {
                         Button("Sign out") { Task {
                             do {
                                 _ = try await store.service("return { ok: await window.unlockDrillService.logout() }")
+                                await blocker.setEnabled(false)
                                 store.useAccount(nil, email: nil)
                                 tab = 0
                             } catch { accountMessage = "Couldn’t sign out. Try again." }
                         } }
                         Button("Delete account", role: .destructive) { confirmDelete = true }
-                    } else {
-                        Label("Practicing as a guest", systemImage: "person.crop.circle")
-                        Button("Create account") { account = .register }
-                        Button("Sign in") { account = .signIn }
                     }
                     if !accountMessage.isEmpty { Text(accountMessage).foregroundStyle(Color.quietInk) }
                 }
@@ -178,12 +176,12 @@ struct FieldHome: View {
                     Link(destination: URL(string: "https://unlockdrill.com/privacy")!) { Label("Privacy policy", systemImage: "doc.text") }
                     Button("Revisit welcome") { tab = 0; store.book.onboarded = false }
                 } header: { Text("Preferences") } footer: {
-                    Text("Independent SAT practice for adults 18 and over. SAT is a trademark registered by the College Board, which is not affiliated with, and does not endorse, UnlockDrill.")
+                    Text("Independent SAT practice for ages 13 and up. SAT is a trademark registered by the College Board, which is not affiliated with, and does not endorse, UnlockDrill.")
                 }
             }.navigationTitle("Settings")
             .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
-            } message: { Text("This permanently deletes your UnlockDrill account and the practice history saved with it, online and on this iPhone. You can keep practicing as a guest.") }
+            } message: { Text("This permanently deletes your UnlockDrill account and the practice history saved with it, online and on this iPhone. Blocking turns off, and you’ll need a new account to practice again.") }
         }.navigationViewStyle(.stack)
     }
 }
