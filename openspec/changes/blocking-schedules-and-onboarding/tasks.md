@@ -1,0 +1,7 @@
+- [x] Reload shared state before every blocking change; open the question from a notification delegate; show the question as an overlay.
+- [x] Add block times (model, monitor per block time, editor with presets), unlock length, questions per unlock, pause until a time.
+- [x] Shield and notification copy for the notification step and for notifications turned off.
+- [x] Blocking invite after account creation, success haptic and animation, Reduce Motion respected.
+- [x] Checks run: Debug Simulator build and Release generic-device build (signing off) succeed with no warnings in app code; block-time math (overnight, weekday, next start, end) checked with a standalone Swift script; web build, lint, tests and question validator.
+- [ ] Device test (not run): notification tap from closed, suspended and open app; block times starting and ending with the app closed, including overnight; questions per unlock; pause until a time; onboarding permission prompts and "Not now".
+- [ ] Owner: decide whether to add Time Sensitive notifications or a Shortcuts-based faster unlock (see design.md › Alternatives).

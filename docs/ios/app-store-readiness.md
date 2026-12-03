@@ -42,7 +42,8 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
    - Privacy policy URL, support URL, iPhone screenshots.
 8. **Review notes (4,000-byte limit):**
    - An account is required. Use the demo account `demo@unlockdrill.com` (password kept outside the repo; ask Kushaan) in App Review Information, and say the account syncs the journal across devices.
-   - Steps: Settings › App blocking › Allow Screen Time access › Choose apps › Block these apps › open a blocked app › Get my question › tap the notification › answer or skip › the app opens for the window.
+   - Steps: create an account, and the app invites you to set up blocking (or later: Settings › App blocking) › Allow Screen Time access › Choose apps › pick All the time or a block time › Turn on blocking › open a blocked app › Send my question › tap the notification › answer or skip › the app opens for the window.
+   - Blocking can run all the time or only during repeating block times the student sets (days, start and end). All of it stays on the device.
    - Where to find pause and turn off.
    - State that Screen Time data never leaves the device.
    - Attach a screen recording from a real iPhone, since Screen Time doesn't run in Simulator.
@@ -51,6 +52,7 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 ## Not verified
 
 - Shield, notification handoff and re-blocking on a real device.
+- Repeating block times (including overnight ones) starting and stopping on a real device while the app is closed.
 - Whether extensions still need separate entitlement requests.
 - How `.individual` authorization behaves for under-18 accounts in Family Sharing.
 
