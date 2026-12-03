@@ -2,8 +2,11 @@ import SwiftUI
 
 struct FieldHome: View {
     @ObservedObject var store: TrailStore
+    @ObservedObject var blocker: BlockStore
     @State private var tab = 0
-    @State private var presented: LessonVisit?
+    @State private var cover: Cover?
+    @State private var blocking = false
+    @State private var confirmDelete = false
     @State private var account: AccountMode?
     @State private var accountMessage = ""
     @State private var showPrivacy = false
@@ -18,14 +21,27 @@ struct FieldHome: View {
                 }
             } else { FieldEntry(store: store) }
         }.tint(.fern).preferredColorScheme(.light)
-        .fullScreenCover(item: $presented) { visit in
-            FieldLesson(store: store, visit: visit) { presented = nil }
+        .fullScreenCover(item: $cover) { cover in
+            switch cover {
+            case .lesson(let visit): FieldLesson(store: store, visit: visit) { self.cover = nil }
+            case .unlock: UnlockQuestion(store: store, blocker: blocker)
+            }
+        }
+        .sheet(isPresented: $blocking) {
+            NavigationView {
+                BlockSettings(blocker: blocker).toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { blocking = false } } }
+            }.navigationViewStyle(.stack)
         }
         .sheet(item: $account) { mode in FieldAccount(store: store, initial: mode) { _ in account = nil } }
         .alert("Privacy", isPresented: $showPrivacy) {
             Button("Done", role: .cancel) {}
-        } message: { Text("Your plan, saved answers and journal stay on this iPhone. If you use an online account, Supabase processes your email and password. The native lessons do not send answers or analytics events. UnlockDrill is independent SAT practice for adults 18 and over.") }
+        } message: { Text("Your plan, saved answers and journal stay on this iPhone. App blocking uses Apple’s Screen Time: UnlockDrill gets private tokens for the apps you pick, never their names or how you use them, and they stay on this iPhone. If you use an online account, Supabase processes your email and password. The native lessons do not send answers or analytics events. UnlockDrill is independent SAT practice for adults 18 and over.") }
         .task { await store.connect() }
+        .onAppear { blocker.refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in blocker.refresh() }
+        .onChange(of: blocker.asking) { asking in
+            if asking { blocking = false; cover = .unlock } else if case .unlock = cover { cover = nil }
+        }
     }
 
     private var practice: some View {
@@ -58,6 +74,7 @@ struct FieldHome: View {
                         TrailAction(label: saved ? "Resume lesson" : store.completed(lesson) ? "Practice again" : "Start lesson", icon: "play.fill", prominent: false) { start(lesson) }.padding(.top, 4)
                     }.padding(18).background(lesson.subject.wash, in: RoundedRectangle(cornerRadius: 26))
                 } else { Text("This subject is unavailable. Choose the other subject or try again later.") }
+                if store.book.onboarded { BlockCard(blocker: blocker) { blocking = true } }
                 HStack { Text("Lesson path").font(.title2.bold()); Spacer(); Text("\(store.lessons(store.book.subject).count) lessons").font(.subheadline).foregroundStyle(Color.quietInk) }
                 VStack(spacing: 0) {
                     let lessons = store.lessons(store.book.subject)
@@ -70,7 +87,7 @@ struct FieldHome: View {
         }.background(Color.white)
     }
     private func start(_ lesson: TrailLesson) {
-        presented = LessonVisit(entry: store.pickUp(lesson), reviewing: false)
+        cover = .lesson(LessonVisit(entry: store.pickUp(lesson), reviewing: false))
     }
     private var journal: some View {
         ScrollView {
@@ -89,7 +106,7 @@ struct FieldHome: View {
                     Text("Finish a lesson to see your answers and revisit missed questions here.").foregroundStyle(Color.quietInk)
                 }
                 ForEach(store.book.finished) { entry in
-                    Button { presented = LessonVisit(entry: entry, reviewing: true) } label: {
+                    Button { cover = .lesson(LessonVisit(entry: entry, reviewing: true)) } label: {
                         HStack(spacing: 12) {
                             Stamp(name: entry.subject.badge, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
@@ -110,6 +127,19 @@ struct FieldHome: View {
             }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+    private func deleteAccount() async {
+        accountMessage = ""
+        do {
+            let result = try await store.service("return await window.unlockDrillService.deleteAccount()")
+            guard result["ok"] as? Bool == true else {
+                accountMessage = result["error"] as? String ?? "Couldn’t delete your account. Try again."
+                return
+            }
+            store.dropAccount()
+            tab = 0
+            accountMessage = "Your account was deleted."
+        } catch { accountMessage = "Couldn’t connect. Check your connection and try again." }
+    }
     private var settings: some View {
         NavigationView {
             List {
@@ -127,6 +157,7 @@ struct FieldHome: View {
                                 tab = 0
                             } catch { accountMessage = "Couldn’t sign out. Try again." }
                         } }
+                        Button("Delete account", role: .destructive) { confirmDelete = true }
                     } else {
                         Label("Practicing as a guest", systemImage: "person.crop.circle")
                         Button("Create account") { account = .register }
@@ -134,13 +165,33 @@ struct FieldHome: View {
                     }
                     if !accountMessage.isEmpty { Text(accountMessage).foregroundStyle(Color.quietInk) }
                 }
-                Section("Preferences") {
-                    Link(destination: URL(string: "https://unlockdrill.com/setup")!) { Label("Optional iPhone Shortcut", systemImage: "arrow.up.forward.app") }
+                Section("App blocking") {
+                    NavigationLink { BlockSettings(blocker: blocker) } label: {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Label("Block apps until a question", systemImage: "lock.shield")
+                            Text(blocker.status).font(.footnote).foregroundStyle(Color.quietInk)
+                        }
+                    }
+                }
+                Section {
                     Button { showPrivacy = true } label: { Label("Privacy", systemImage: "hand.raised") }
+                    Link(destination: URL(string: "https://unlockdrill.com/privacy")!) { Label("Privacy policy", systemImage: "doc.text") }
                     Button("Revisit welcome") { tab = 0; store.book.onboarded = false }
+                } header: { Text("Preferences") } footer: {
+                    Text("Independent SAT practice for adults 18 and over. SAT is a trademark registered by the College Board, which is not affiliated with, and does not endorse, UnlockDrill.")
                 }
             }.navigationTitle("Settings")
+            .confirmationDialog("Delete your account?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete account", role: .destructive) { Task { await deleteAccount() } }
+            } message: { Text("This permanently deletes your UnlockDrill account and the practice history saved with it, online and on this iPhone. You can keep practicing as a guest.") }
         }.navigationViewStyle(.stack)
+    }
+}
+
+enum Cover: Identifiable {
+    case lesson(LessonVisit), unlock
+    var id: String {
+        switch self { case .lesson(let visit): return visit.id.uuidString; case .unlock: return "unlock" }
     }
 }
 

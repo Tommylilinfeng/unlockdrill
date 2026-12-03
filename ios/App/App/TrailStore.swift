@@ -188,6 +188,13 @@ final class TrailStore: ObservableObject {
         }
     }
 
+    /// After the account is deleted online, forget its notebook here and continue as a guest.
+    func dropAccount() {
+        let deleted = storageKey
+        useAccount(nil, email: nil)
+        if deleted != Self.key { UserDefaults.standard.removeObject(forKey: deleted) }
+    }
+
     func service(_ script: String, arguments: [String: Any] = [:]) async throws -> [String: Any] {
         guard let web, web.url?.scheme == "capacitor", web.url?.host == "localhost" else { throw URLError(.notConnectedToInternet) }
         let value = try await web.callAsyncJavaScript(script, arguments: arguments, in: nil, contentWorld: .page)

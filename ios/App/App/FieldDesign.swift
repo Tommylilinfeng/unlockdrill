@@ -117,6 +117,42 @@ struct OptionRow: View {
     }
 }
 
+struct ChoiceRow: View {
+    let choice: Item.Choice
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 13) {
+                Text(choice.key).font(.headline).foregroundStyle(Color.pine).frame(width: 33, height: 33)
+                    .background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 10))
+                Text(choice.text).font(.body.weight(.semibold)).multilineTextAlignment(.leading)
+                Spacer()
+            }.padding(.horizontal, 13).padding(.vertical, 9).frame(minHeight: 54)
+                .background(.white, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.line, lineWidth: 1.5))
+                .shadow(color: Color.line, radius: 0, y: 2)
+        }.buttonStyle(TrailPress())
+    }
+}
+
+struct AnswerPanel: View {
+    let item: Item
+    let pick: String
+    var reviewing = false
+    var body: some View {
+        let correct = pick == item.answer
+        VStack(alignment: .leading, spacing: 9) {
+            Label(reviewing ? "Answer review" : correct ? "Correct" : "Let’s look at that",
+                  systemImage: correct ? "checkmark.circle.fill" : "lightbulb.fill")
+                .font(.title3.bold()).foregroundStyle(correct ? Color.pine : Color.brown)
+            Text("Your answer · \(item.text(for: pick))").font(.headline)
+            if !correct { Text("Correct answer · \(item.text(for: item.answer))").font(.headline).foregroundStyle(Color.pine) }
+            Text(item.explanation).font(.body).fixedSize(horizontal: false, vertical: true)
+        }.padding(17).frame(maxWidth: .infinity,alignment: .leading)
+            .background(correct ? Color.mintPaper : Color.sand, in: RoundedRectangle(cornerRadius: 20))
+    }
+}
+
 struct FieldTitle: View {
     let text: String
     var body: some View {

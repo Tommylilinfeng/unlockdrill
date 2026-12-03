@@ -1,0 +1,8 @@
+- [x] Add App Group shared state, ShieldConfiguration, ShieldAction and ActivityMonitor extensions, and embed them in the app.
+- [x] Add app blocking settings (authorize, pick apps, toggle, window, pause/resume), practice-tab card and the one-question unlock screen.
+- [x] Add in-app account deletion (native Settings, web bridge, `delete_own_account()` SQL) and update the privacy page.
+- [x] App Store hygiene: privacy manifests, export-compliance flag, arm64, iPhone-only portrait, iOS 16 minimum, trademark notice, privacy policy link.
+- [x] Checks run: Debug Simulator build and Release generic-device build (signing off) succeed; Simulator screenshots of the practice card and a pending-request unlock question; `npm run build`, `npm run lint`, `npm test`, question validator.
+- [ ] Owner: register App Group and bundle IDs, then request the Family Controls distribution entitlement for `com.unlockdrill.app` and its three extensions.
+- [ ] Owner: run `delete_own_account()` in Supabase, then test deletion with a real account.
+- [ ] Device test (not run): permission, picking apps, shield appearance, notification handoff, answer/skip unlock, re-block after the window, pause/resume, turn off, revoke in iPhone Settings.
