@@ -13,7 +13,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         let store = TrailStore()
         accountBridge.loadViewIfNeeded()
         store.web = accountBridge.webView
-        window?.rootViewController = UIHostingController(rootView: FieldHome(store: store))
+        window?.rootViewController = UIHostingController(rootView: FieldHome(store: store, blocker: BlockStore()))
         window?.makeKeyAndVisible()
 
         SceneDelegateProxy.shared.scene(scene, willConnectTo: session, options: connectionOptions)

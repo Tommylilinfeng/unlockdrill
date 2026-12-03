@@ -48,3 +48,20 @@ drop policy if exists "users insert own progress" on public.user_progress;
 create policy "users insert own progress" on public.user_progress for insert to authenticated with check (auth.uid() = user_id);
 drop policy if exists "users update own progress" on public.user_progress;
 create policy "users update own progress" on public.user_progress for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+
+-- Account deletion, started from the iPhone app's Settings (App Store guideline 5.1.1(v)).
+-- Removes the auth user (user_progress cascades) and any waitlist rows under the same email.
+create or replace function public.delete_own_account() returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  uid uuid := auth.uid();
+  address text;
+begin
+  if uid is null then raise exception 'not signed in'; end if;
+  select lower(email) into address from auth.users where id = uid;
+  if address is not null then delete from public.signups where lower(email) = address; end if;
+  delete from auth.users where id = uid;
+end;
+$$;
+revoke all on function public.delete_own_account() from public, anon;
+grant execute on function public.delete_own_account() to authenticated;
