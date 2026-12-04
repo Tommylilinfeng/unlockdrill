@@ -31,7 +31,9 @@ export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return { ...DEFAULTS, installedAt: Date.now() };
-    return { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+    const s = { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) };
+    // A damaged list would crash question selection and strand the user on the interstitial.
+    return Array.isArray(s.seen) ? s : { ...s, seen: [] };
   } catch { return { ...DEFAULTS }; }
 }
 
