@@ -64,7 +64,7 @@ struct BlockSchedule: Codable, Equatable, Identifiable {
         for offset in 0...7 {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today),
                   days.contains(calendar.component(.weekday, from: day)),
-                  let begin = calendar.date(byAdding: .minute, value: start, to: day), begin > date else { continue }
+                  let begin = calendar.date(bySettingHour: start / 60, minute: start % 60, second: 0, of: day), begin > date else { continue }
             return begin
         }
         return nil
@@ -76,7 +76,8 @@ struct BlockSchedule: Codable, Equatable, Identifiable {
         let today = calendar.startOfDay(for: date)
         let minute = calendar.component(.hour, from: date) * 60 + calendar.component(.minute, from: date)
         let day = overnight && minute >= start ? calendar.date(byAdding: .day, value: 1, to: today) : today
-        return day.flatMap { calendar.date(byAdding: .minute, value: end, to: $0) }
+        // Set the wall-clock time rather than adding minutes, so daylight-saving days keep the chosen hours.
+        return day.flatMap { calendar.date(bySettingHour: end / 60, minute: end % 60, second: 0, of: $0) }
     }
 
     /// A daily repeating DeviceActivity interval. The monitor extension checks the weekday itself.
