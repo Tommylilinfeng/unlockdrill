@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UnlockDrill — Class 12 update</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;700;800&display=swap">
+<style>
+  :root { --ink:#262b2e; --faint:#5a6367; --paper:#fcfcfa; --accent:#21664c; --tint:#edf4ef; --print:#86b59b; --warn:#9a5b13; }
+  html,body { margin:0; height:100%; background:var(--paper); font-family: 'Atkinson Hyperlegible Next', Arial, sans-serif; color: var(--ink); }
+  .slide { display:none; position:fixed; inset:0; background:var(--paper); padding:6vh 7vw; box-sizing:border-box; }
+  .slide.active { display:flex; flex-direction:column; justify-content:center; }
+  h1 { font-weight:800; font-size:5.5vw; margin:0 0 2vh; line-height:1.05; }
+  h2 { font-weight:800; font-size:3.6vw; margin:0 0 3.5vh; line-height:1.1; max-width:30ch; }
+  p, li { font-size:1.9vw; line-height:1.4; max-width:60ch; margin:0 0 1.4vh; }
+  ol, ul { margin:0; padding-left:2.4vw; }
+  .eyebrow { color:var(--faint); font-size:1.4vw; margin-bottom:1.5vh; letter-spacing:.02em; }
+  .cols { display:grid; grid-template-columns:1fr 1fr; gap:4vw; align-items:start; }
+  .card { padding:0 0 0 2vw; border-left:.3vw solid var(--print); }
+  .tint { border-left-color: var(--accent); }
+  .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:3vw; margin-bottom:4vh; }
+  .stat b { display:block; font-size:6vw; font-weight:800; line-height:1; color:var(--accent); }
+  .stat span { display:block; font-size:1.6vw; color:var(--faint); margin-top:1vh; max-width:22ch; }
+  .stat.muted b { color:var(--faint); }
+  table { border-collapse:collapse; font-size:1.7vw; }
+  td, th { text-align:left; padding:1vh 2vw 1vh 0; border-bottom:1px solid #dfe3df; vertical-align:top; }
+  th { color:var(--faint); font-weight:400; font-size:1.3vw; }
+  td.n { font-weight:800; font-size:2.4vw; color:var(--accent); }
+  td.n.muted { color:var(--faint); }
+  .foot { position:fixed; bottom:2vh; right:3vw; color:var(--faint); font-size:1.2vw; }
+  .mark { height:5vh; vertical-align:middle; margin-right:1vw; }
+  .notes { display:none; font-size:1.3vw; color:var(--warn); border-top:1px dashed var(--warn); padding-top:1vh; margin-top:3vh; max-width:none; }
+  code { background:var(--tint); padding:.15em .4em; border-radius:4px; font-size:.9em; }
+  .small { font-size:1.4vw; color:var(--faint); }
+</style>
+</head>
+<body>
+
+<section class="slide active">
+  <p class="eyebrow">Columbia Startup Studio, Class 12, December 4, 2026 · Team 5 PPL</p>
+  <h1><img class="mark" src="../public/logo/mark-green.svg" alt="">UnlockDrill</h1>
+  <p style="font-size:2.8vw">One SAT question before you scroll.</p>
+  <p class="small">Linfeng Li · Yicheng Ying · Cody Wang · Arjun Joshi · Kushaan Vardhan</p>
+  <p class="notes">10 seconds. Today: what testing taught us, what we built because of it, our real numbers, and the plan to Demo Day.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">What usability testing told us (homework 7, 6 SAT takers)</p>
+  <h2>People liked the question. Setup lost them.</h2>
+  <div class="stats">
+    <div class="stat"><b>5 of 6</b><span>reached the aha moment: a question, then the explanation</span></div>
+    <div class="stat muted"><b>2 of 6</b><span>got through account, setup and a first question without help</span></div>
+    <div class="stat muted"><b>4 of 6</b><span>hesitated at the account step before they'd seen any value</span></div>
+  </div>
+  <p>Every tester who stalled, stalled in the same place: the iPhone Shortcuts automation. Two asked for the same fix: “Give me a finished shortcut.”</p>
+  <p class="notes">The web version depends on the user building a Shortcuts automation by hand: 8 manual steps. That's the gate, not the question.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">What we built in response</p>
+  <h2>A native iPhone app that does the setup with Apple's Screen Time</h2>
+  <div class="cols">
+    <div class="card">
+      <p><strong>Pick apps and times.</strong> Apple's own picker, plus optional block times (school nights, bedtime).</p>
+      <p><strong>Open Instagram:</strong> an UnlockDrill screen appears. Tap “Get my question,” answer one, and the app opens for the time you chose.</p>
+      <p><strong>Your progress follows your account:</strong> lessons and a mistake journal.</p>
+    </div>
+    <div class="card tint">
+      <p><strong>Still your choice.</strong> Skip is on every question and any answer counts. Pause or turn it off any time.</p>
+      <p><strong>Status:</strong> TestFlight builds uploaded December 3. The web + Shortcuts version keeps working for everyone else.</p>
+      <p class="small">Hypotheses, not yet evidence: that students keep it on, and that one question is the right price for an unlock.</p>
+    </div>
+  </div>
+  <p class="notes">Expect the question: "At midterm you said you dropped the lock." Answer: the lock people ignored was Screen Time's own limit with no reason to stop. Ours is opt-in, skip is always there, and the point of the pause is the question, not the block. We moved native because setup, not the idea, was failing.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Live demo</p>
+  <h2>Open Instagram, get one question, land back in Instagram</h2>
+  <ol>
+    <li>TestFlight build on the projector. Blocking already on for Instagram.</li>
+    <li>Open Instagram. The UnlockDrill screen appears. Tap “Get my question.”</li>
+    <li>Answer it, read the one-line why. Instagram opens for the chosen window.</li>
+    <li>Show Skip, Pause and the mistake journal.</li>
+  </ol>
+  <p class="notes">Backup if the phone or Wi-Fi fails: the web question at unlockdrill.com/q?app=instagram&amp;demo=1, or the screen recording. Say which parts are live.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Our numbers, honestly (database, December 4)</p>
+  <h2>11 users. One found us on their own.</h2>
+  <table>
+    <tr><th>Count</th><th>Who</th><th>On the leaderboard?</th></tr>
+    <tr><td class="n">1</td><td>Created an account in the iPhone app on December 3 and finished a lesson</td><td>Yes</td></tr>
+    <tr><td class="n">10</td><td>Early testers from before we had accounts. We messaged 15, 4 replied, and we entered 10 ourselves</td><td>Yes, labeled as backfilled</td></tr>
+    <tr><td class="n muted">20</td><td>Our own accounts and October test rows</td><td>No</td></tr>
+  </table>
+  <p class="small" style="margin-top:3vh">Tracking gap: only the web question page logs practice. Signed-out iPhone use isn't counted anywhere yet, so we'll add funnel events next.</p>
+  <p class="notes">Say the backfill plainly before anyone asks. It's written up in our homework 9 cold start plan, section 5.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Cold start</p>
+  <h2>No network effect. Our problem is distribution, then activation.</h2>
+  <div class="cols">
+    <div class="card tint">
+      <p><strong>Primary: piggyback on people we know.</strong> 11 SAT takers this week, mostly students Arjun works with; 8 have iPhones.</p>
+      <p><strong>Result:</strong> missed our bar. 4 of 15 replied (27%, bar 30%), and nobody made an account on their own. We're changing the ask to “try one question” first.</p>
+    </div>
+    <div class="card">
+      <p><strong>Secondary: an event.</strong> December SAT scores come out December 18. That's the day students decide whether to retake on March 6.</p>
+      <p>One post, in one community whose rules allow it, with a real question in the post.</p>
+    </div>
+  </div>
+  <p class="notes">December 18 is also Demo Day.</p>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Paid test (homework 8 card)</p>
+  <h2>Meta ad: submitted December 3, still in review</h2>
+  <div class="cols">
+    <div class="card">
+      <p><strong>Question:</strong> does “Start with one question” turn cold Instagram visitors into accounts?</p>
+      <p><strong>Bar:</strong> $100, about 166 clicks. Pass at 8+ signups. We predicted 5.</p>
+    </div>
+    <div class="card tint">
+      <p><strong>Today:</strong> $0 spent, no delivery yet. No result to read.</p>
+      <p><strong>Rule:</strong> the landing page stays frozen for the 7 days, then we read it once.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <p class="eyebrow">Next, to Demo Day on December 18</p>
+  <h2>Let people try before we ask for anything</h2>
+  <ol>
+    <li><strong>Try first.</strong> “Try a question” becomes the main button. Ask for an account after the first explanation. (Top of our backlog, ships after the ad ends.)</li>
+    <li><strong>App Store.</strong> Move from TestFlight to the store so invitees don't need a test link.</li>
+    <li><strong>Funnel events.</strong> Demo answered → account → setup done, so we can see which fix works.</li>
+    <li><strong>December 18 post.</strong></li>
+  </ol>
+  <p style="margin-top:3vh"><strong>Ask:</strong> do you know an SAT retaker or a tutor? We'd love an intro.</p>
+  <p class="notes">Then Q&amp;A (5 minutes).</p>
+</section>
+
+<div class="foot" id="foot"></div>
+<script>
+  const slides = [...document.querySelectorAll('.slide')]; let i = 0;
+  const foot = document.getElementById('foot');
+  function show(n) { i = (n + slides.length) % slides.length; slides.forEach((s, k) => s.classList.toggle('active', k === i)); foot.textContent = `${i + 1} / ${slides.length}`; location.hash = i + 1; }
+  addEventListener('keydown', e => { if (['ArrowRight', ' ', 'PageDown'].includes(e.key)) show(i + 1); if (['ArrowLeft', 'PageUp'].includes(e.key)) show(i - 1); if (e.key === 'n') document.querySelectorAll('.notes').forEach(n => n.style.display = n.style.display === 'block' ? 'none' : 'block'); });
+  addEventListener('click', e => { if (!e.target.closest('a')) show(i + 1); });
+  show(parseInt(location.hash.slice(1) || '1', 10) - 1);
+</script>
+</body>
+</html>
