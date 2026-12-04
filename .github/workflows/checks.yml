@@ -44,7 +44,8 @@ jobs:
       - name: Unit tests (AppTests)
         working-directory: ios/App
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid // empty')
+          # Use an iOS 26 simulator: older runtimes on the runner lack libraries the Xcode 26 build links.
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS-26")) | .value[] | select(.name | startswith("iPhone"))][0].udid // empty')
           if [ -z "$udid" ]; then echo "No iPhone simulator available"; xcrun simctl list devices available; exit 1; fi
           xcodebuild -workspace App.xcworkspace -scheme App -destination "platform=iOS Simulator,id=$udid" test
       - name: Release build
