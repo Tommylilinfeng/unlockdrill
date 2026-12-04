@@ -33,9 +33,11 @@ cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App \
   -destination 'platform=iOS Simulator,name=iPhone 16 Pro' build
 cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App -configuration Release \
   -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+cd ios/App && xcodebuild -workspace App.xcworkspace -scheme App \
+  -destination 'platform=iOS Simulator,name=iPhone 16 Pro' test   # AppTests: schedules, block state, notebook data
 ```
 
-Use `xcrun simctl list devices available` if that simulator name is missing.
+Use `xcrun simctl list devices available` if that simulator name is missing; when the name exists only on an older iOS, pass `id=<udid>` instead of `name=`. The unit tests cover logic only; shields and DeviceActivity still need a device.
 
 Release to App Store Connect with `scripts/ios-release.sh [build-number]`. It needs the owner setup listed in `docs/ios/app-store-readiness.md` › Uploading. Never upload without being asked.
 
