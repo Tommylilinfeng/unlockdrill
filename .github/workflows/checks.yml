@@ -32,6 +32,8 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
+      # The runner defaults to Xcode 16.4, which lacks the iOS 26 SDK the app uses; match the release Xcode.
+      - run: sudo xcode-select -s /Applications/Xcode_26.3.app
       - uses: actions/setup-node@v4
         with:
           node-version-file: '.node-version'
@@ -42,7 +44,8 @@ jobs:
       - name: Unit tests (AppTests)
         working-directory: ios/App
         run: |
-          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid')
+          udid=$(xcrun simctl list devices available -j | jq -r '[.devices[][] | select(.name | startswith("iPhone"))][0].udid // empty')
+          if [ -z "$udid" ]; then echo "No iPhone simulator available"; xcrun simctl list devices available; exit 1; fi
           xcodebuild -workspace App.xcworkspace -scheme App -destination "platform=iOS Simulator,id=$udid" test
       - name: Release build
         working-directory: ios/App
