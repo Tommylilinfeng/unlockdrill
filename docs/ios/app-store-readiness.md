@@ -58,7 +58,7 @@ Researched December 2, 2026 against Apple's App Review Guidelines (updated Octob
 
 ## Uploading to App Store Connect
 
-Status on December 3, 2026: Family Controls (Distribution) is approved, the App Store Connect app record exists, and builds 1.0 (202612030003) and 1.0 (202612030013, fixes unreadable primary buttons on iOS 18) were uploaded from branch `ios/auth-and-sync` with `scripts/ios-release.sh`'s device-free route. The signed app and all three extensions carry Family Controls and the App Group.
+Status on December 3, 2026: Family Controls (Distribution) is approved, the App Store Connect app record exists, and builds 1.0 (202612030003) and 1.0 (202612030013, fixes unreadable primary buttons on iOS 18) were uploaded from branch `ios/auth-and-sync` with `scripts/ios-release.sh`'s device-free route. Build 1.0 (202612031648), with block times, the notification handoff fix and the blocking invite after sign-up, was uploaded from `main` at 88ef6db the same way; it has not yet been tested on a phone. The signed app and all three extensions carry Family Controls and the App Group.
 
 One-time setup (owner, done):
 
