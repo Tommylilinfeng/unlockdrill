@@ -68,6 +68,44 @@ enum HarborDrill {
     }
 }
 
+/// Two lines before the task and a story beat after the learner checks it.
+struct StoryExchange {
+    let target, first, opener, second, reply, takeaway: String
+
+    init(_ target: String, _ first: String, _ opener: String, _ second: String,
+         _ reply: String, _ takeaway: String) {
+        self.target = target
+        self.first = first
+        self.opener = opener
+        self.second = second
+        self.reply = reply
+        self.takeaway = takeaway
+    }
+
+    /// The footer is also a named alternative to tapping the illustrated prop.
+    var action: String {
+        let verb: String
+        switch target {
+        case "Stars", "Patches", "Tickets", "Seats": verb = "Count"
+        case "Lanterns": verb = "Load"
+        case "Pins", "Badges", "Cookies": verb = "Sort"
+        case "Ribbon", "Fabric", "Frame", "Patch", "Banner", "Pier": verb = "Measure"
+        case "Glaze", "Timer", "Dial", "Tally", "Cargo", "Clock", "Buoy", "Waves", "Posts": verb = "Check"
+        case "Ruler", "Wheel", "Compass": verb = "Use"
+        case "Lock": verb = "Open"
+        case "Arrow", "Parade": verb = "Follow"
+        case "Order", "Map", "Pattern": verb = "Read"
+        case "Boxes": verb = "Pack"
+        case "Lantern": verb = "Light"
+        case "Drum": verb = "Play"
+        default: verb = "Visit"
+        }
+        return verb + " the " + target.lowercased()
+    }
+
+    func partner(of name: String) -> String { name == first ? second : first }
+}
+
 struct HarborLesson {
     let number: Int
     let title, blurb, ending, payoff, art: String
@@ -92,6 +130,16 @@ struct HarborLesson {
     }
 
     var isMarket: Bool { number == 2 }
+    var exchanges: [StoryExchange] {
+        isMarket ? Self.marketStops : Self.conversations[number] ?? []
+    }
+
+    func teacher(at index: Int, step: Int) -> String {
+        let example = chapters[chapter(at: index)]
+        guard step == 1, exchanges.indices.contains(example.start) else { return example.speaker }
+        return exchanges[example.start].partner(of: example.speaker)
+    }
+
     func chapter(at index: Int) -> Int { chapters.lastIndex { $0.start <= index } ?? 0 }
 
     static let lighthouse = HarborLesson(

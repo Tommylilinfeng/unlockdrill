@@ -21,6 +21,10 @@ struct ChunkyButtonStyle: ButtonStyle {
         let down = configuration.isPressed
         let shape = RoundedRectangle(cornerRadius: 16)
         configuration.label
+            // The same forward button can receive a new title while its press
+            // springs back. Only the button moves, never the old and new text.
+            .contentTransition(.identity)
+            .transaction { $0.animation = nil }
             .font(.system(.headline, design: .rounded).weight(.heavy)).multilineTextAlignment(.center)
             .foregroundStyle(prominent ? Color.white : Color.pine)
             .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, minHeight: 52)

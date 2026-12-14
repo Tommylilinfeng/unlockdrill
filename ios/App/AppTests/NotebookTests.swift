@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import App
 
 @MainActor
@@ -249,7 +250,7 @@ final class HarborCourseTests: XCTestCase {
             var run = StoryRun(items: store.entries(entry), entry: entry)
             for (i, key) in answers.enumerated() {
                 XCTAssertEqual(run.index, i)
-                if story.isMarket {
+                if story.number >= 2 {
                     XCTAssertEqual(run.stage, .explore)
                     run.skip()
                     run.choose(key)
@@ -277,8 +278,56 @@ final class HarborCourseTests: XCTestCase {
         }
     }
 
+    func testEveryStopHasAnIllustrationAndTwoSpeakersAndExamplesKeepTheirCast() {
+        let cast = Set(["Pip", "Finch", "Dot"])
+        for story in HarborLesson.all.dropFirst() {
+            XCTAssertEqual(story.exchanges.count, story.ids.count)
+            XCTAssertEqual(Set(story.exchanges.map(\.target)).count, story.ids.count)
+            for (i, stop) in story.exchanges.enumerated() {
+                XCTAssertTrue(cast.contains(stop.first) && cast.contains(stop.second))
+                XCTAssertNotEqual(stop.first, stop.second)
+                XCTAssertTrue([stop.target, stop.opener, stop.reply, stop.takeaway].allSatisfy { !$0.isEmpty })
+                let prop = story.isMarket ? "MarketItem\(i + 1)" : "HarborProp\(story.number)_\(i + 1)"
+                XCTAssertNotNil(UIImage(named: prop), prop)
+                let chapter = story.chapters[story.chapter(at: i)]
+                let pair = story.exchanges[chapter.start]
+                let teachers = chapter.steps.indices.map { story.teacher(at: i, step: $0) }
+                XCTAssertEqual(Set(teachers), Set([pair.first, pair.second]))
+                XCTAssertEqual(teachers, [chapter.speaker, pair.partner(of: chapter.speaker), chapter.speaker])
+            }
+        }
+    }
+
+    func testReturnToConversationAndCorrectAMissInEachNewEpisode() throws {
+        for story in HarborLesson.all.dropFirst(2) {
+            let answers = keys[story.number - 1]
+            for i in answers.indices {
+                let entry = Entry(subject: .math, ids: story.ids, picks: Array(answers.prefix(i)))
+                let items = store.entries(entry)
+                var run = StoryRun(items: items, entry: entry)
+                XCTAssertEqual(run.stage, .explore)
+                XCTAssertEqual(run.exchange?.target, story.exchanges[i].target)
+                run.arrive()
+                run.skip()
+                XCTAssertEqual(run.stage, .ask)
+            }
+            let last = try XCTUnwrap(answers.last)
+            var entry = Entry(subject: .math, ids: story.ids)
+            entry.picks = Array(answers.dropLast()) + ["0"]
+            var review = StoryRun(items: store.entries(entry), entry: entry)
+            review.retry()
+            XCTAssertEqual(review.stage, .ask)
+            XCTAssertEqual(review.index, 7)
+            review.choose(last)
+            XCTAssertTrue(review.check())
+            review.advance()
+            XCTAssertEqual(review.stage, .results)
+            XCTAssertEqual(store.score(review.entry), 7)
+        }
+    }
+
     func testMarketReopensAtNextStopWithOnlyCheckedAnswers() throws {
-        XCTAssertEqual(MarketStop.all.map(\.target), [
+        XCTAssertEqual(HarborLesson.marketStops.map(\.target), [
             "Apples", "Oranges", "Scale", "Jam", "Honey", "Bread", "Receipt", "Register"
         ])
         for completed in 0...8 {

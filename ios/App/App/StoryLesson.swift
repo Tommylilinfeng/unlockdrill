@@ -25,8 +25,8 @@ struct StoryLesson: View {
 
     private var beat: StoryScene.Beat {
         switch run.stage {
-        case .explore: return .cover
-        case .teach(let step): return step == 0 ? .arrive : .teach(step)
+        case .explore: return .arrive
+        case .teach(let step): return run.lesson.number == 1 && step == 0 ? .arrive : .teach(step)
         case .ask: return .question(run.index)
         case .feedback: return run.correct ? .right : .rethink
         case .results: return .home
@@ -46,12 +46,18 @@ struct StoryLesson: View {
                     ScrollViewReader { reader in
                         ScrollView {
                             VStack(alignment: .leading, spacing: compact ? 10 : 16) {
-                                scene(compact: compact).id("scene")
+                                // Commit the new bounds before moving any actors. Sibling text must
+                                // never share a frame with the outgoing illustration.
+                                scene(compact: compact)
+                                    .clipped()
+                                    .transaction { $0.animation = nil }
+                                    .id("scene")
+                                    .task(id: run.stage) { await cueSpeakers() }
                                 Group {
                                     switch run.stage {
-                                    case .explore: conversation
+                                    case .explore: if let exchange = run.exchange { conversation(exchange) }
                                     case .teach(let step): example(step, compact: compact)
-                                    case .ask: question
+                                    case .ask: question.id("prompt")
                                     case .feedback: feedback
                                     case .results: summary
                                     case .unavailable: EmptyView()
@@ -62,11 +68,20 @@ struct StoryLesson: View {
                             .padding(.horizontal, 20).padding(.bottom, 16)
                             .frame(maxWidth: 560)
                         }
+                        .onChange(of: voice.speaker) { name in
+                            // On a short or enlarged screen the reply can start below the fold.
+                            if run.stage == .explore, name != nil, name == run.exchange?.second,
+                               compact || type >= .xxLarge {
+                                reader.scrollTo("dialogue-reply", anchor: .bottom)
+                            }
+                        }
                         .onChange(of: run.stage) { stage in
                             voice.stop()
                             if case .teach(let step) = stage, step > 0, !type.isAccessibilitySize {
                                 // On short screens reveal the new calculation and its explanation together.
                                 reader.scrollTo("worked", anchor: .bottom)
+                            } else if stage == .ask && (compact || type.isAccessibilitySize) {
+                                reader.scrollTo("prompt", anchor: .top)
                             } else {
                                 reader.scrollTo("scene", anchor: .top)
                             }
@@ -79,6 +94,7 @@ struct StoryLesson: View {
                     }
                 }
                 footer(compact: compact).padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: 560)
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility2)
             }
         }.background(Color.white).foregroundStyle(Color.ink)
             .preferredColorScheme(.light).tint(.fern)
@@ -112,6 +128,7 @@ struct StoryLesson: View {
                 }.accessibilityLabel(paused ? "Resume animation" : "Pause animation").accessibilityIdentifier("story.pause")
             }
         }.foregroundStyle(Color.pine).padding(.horizontal, 10).padding(.bottom, 10)
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
     }
 
     private func example(_ index: Int, compact: Bool) -> some View {
@@ -190,7 +207,7 @@ struct StoryLesson: View {
             if run.lesson.isMarket && (run.index == 3 || run.index == 5 || run.index == 6) && !type.isAccessibilitySize {
                 marketEvidence
             }
-            if !run.lesson.isMarket, let equation = StoryCourse.substitution(for: item.id) {
+            if run.lesson.number == 1, let equation = StoryCourse.substitution(for: item.id) {
                 substitution(equation.left, equation.right)
             }
             if run.mode == .choice {
@@ -224,13 +241,11 @@ struct StoryLesson: View {
                 .background(.white, in: RoundedRectangle(cornerRadius: 9))
                 .overlay(RoundedRectangle(cornerRadius: 9)
                     .stroke(Color.fern, style: StrokeStyle(lineWidth: 2, dash: value == nil ? [4, 3] : [])))
-                .id(value).transition(motion ? .scale.combined(with: .opacity) : .identity)
             Text(right)
         }
         .font(.system(.title3, design: .rounded).bold()).foregroundStyle(Color.pine)
         .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 10)
         .background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 15))
-        .animation(motion ? .easeOut(duration: 0.18) : nil, value: value)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Try \(left) \(value ?? "blank") \(right)")
     }
@@ -245,13 +260,14 @@ struct StoryLesson: View {
             Text(choice.text)
                 .font(.system(.headline, design: .rounded).weight(.bold)).multilineTextAlignment(.center)
                 .foregroundStyle(selected ? Color.pine : Color.ink)
-                .padding(.vertical, 10).padding(.horizontal, 10).frame(maxWidth: .infinity, minHeight: 65)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.vertical, 12).padding(.horizontal, 20).frame(maxWidth: .infinity, minHeight: 65)
                 .background(selected ? Color.mintPaper : .white, in: shape)
                 .overlay(shape.strokeBorder(selected ? Color.fern : .line, lineWidth: 2))
                 .background(shape.fill(selected ? Color.fern : .line).offset(y: 4))
                 .overlay(alignment: .topTrailing) {
                     if selected {
-                        Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.fern)
+                        Image(systemName: "checkmark.circle.fill").font(.system(size: 18)).foregroundStyle(Color.fern)
                             .background(.white, in: Circle()).offset(x: 3, y: -4)
                     }
                 }
@@ -274,9 +290,22 @@ struct StoryLesson: View {
                 }
                 Text("Answer · \(run.mode.display(item.answer, for: item))").font(.headline.bold())
                 Text(item.explanation).lineSpacing(3)
-                if run.lesson.isMarket {
+                if let station = run.exchange {
                     Divider()
-                    Text("Pip · " + station.takeaway).font(.system(.body, design: .rounded).bold())
+                    HStack(alignment: .top, spacing: 10) {
+                        if !type.isAccessibilitySize {
+                            portrait(currentSpeaker, size: 36)
+                        }
+                        Text(currentSpeaker + " · " + station.takeaway)
+                            .font(.system(.body, design: .rounded).bold())
+                            .fixedSize(horizontal: false, vertical: true)
+                        Button { voice.toggle(station.takeaway, as: currentSpeaker) } label: {
+                            Image(systemName: voice.playing ? "stop.circle.fill" : "speaker.wave.2.fill")
+                                .font(.headline).frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(voice.playing ? "Stop reading" : "Hear \(currentSpeaker)")
+                        .accessibilityIdentifier("story.reaction")
+                    }
                 }
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                 .background(run.correct ? Color.mintPaper : .sand, in: RoundedRectangle(cornerRadius: 22))
@@ -316,8 +345,12 @@ struct StoryLesson: View {
     @ViewBuilder private func footer(compact: Bool) -> some View {
         switch run.stage {
         case .explore:
-            Button("Go to " + station.target.lowercased()) { run.arrive() }
-                .buttonStyle(ChunkyButtonStyle()).accessibilityIdentifier("market.go").keyboardShortcut(.defaultAction)
+            if let station = run.exchange {
+                Button(run.lesson.isMarket ? "Go to " + station.target.lowercased() : station.action) { run.arrive() }
+                    .buttonStyle(ChunkyButtonStyle())
+                    .accessibilityIdentifier(run.lesson.isMarket ? "market.go" : "harbor.go")
+                    .keyboardShortcut(.defaultAction)
+            }
         case .teach(let step):
             let row = compact && type < .xxLarge
             let layout = row ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 4))
@@ -359,9 +392,11 @@ struct StoryLesson: View {
     }
 
     private func next(_ label: String) -> some View {
-        Button(label) {
+        Button {
             voice.stop()
             run.advance()
+        } label: {
+            Text(label).contentTransition(.identity)
         }.buttonStyle(ChunkyButtonStyle()).accessibilityIdentifier("story.next").keyboardShortcut(.defaultAction)
     }
 
@@ -479,24 +514,34 @@ struct MathStoryPreview: View {
 #endif
 
 private extension StoryLesson {
-    var station: MarketStop { MarketStop.all[run.index] }
-    var friend: String { run.index < 6 ? "Finch" : "Dot" }
-
-    func turn(_ number: Int) -> String {
-        (station.pipFirst == (number == 0)) ? "Pip" : friend
+    var currentSpeaker: String {
+        guard let stop = run.exchange else { return chapter.speaker }
+        switch run.stage {
+        case .teach(let step): return run.lesson.teacher(at: run.index, step: step)
+        case .explore: return activeLine == 0 ? stop.first : stop.second
+        case .feedback: return run.lesson.isMarket ? "Pip" : stop.first
+        case .ask: return stop.second
+        default: return chapter.speaker
+        }
     }
 
-    var currentSpeaker: String {
-        guard run.lesson.isMarket else { return chapter.speaker }
-        switch run.stage {
-        case .teach(let step):
-            if step == 1 { return chapter.speaker == "Pip" ? friend : "Pip" }
-            return chapter.speaker
-        case .explore: return turn(activeLine)
-        case .feedback: return "Pip"
-        case .ask: return chapter.speaker
-        default: return friend
-        }
+    var speakerInScene: String? {
+        if let name = voice.speaker { return name }
+        if !motion || activeLine >= 2 || results { return nil }
+        return currentSpeaker
+    }
+
+    func cueSpeakers() async {
+        activeLine = 0
+        guard motion, let stop = run.exchange else { return }
+        do {
+            if run.stage == .explore {
+                try await Task.sleep(nanoseconds: UInt64(max(2, min(5, Double(stop.opener.count) / 18)) * 1_000_000_000))
+                activeLine = 1
+            }
+            try await Task.sleep(nanoseconds: 2_900_000_000)
+            activeLine = 2
+        } catch { return }
     }
 
     var moment: MarketMoment {
@@ -518,48 +563,47 @@ private extension StoryLesson {
                 .overlay {
                     MarketScene(index: results ? run.items.count - 1 : run.index,
                                 moment: moment, paused: paused, interact: { run.arrive() },
-                                speaker: voice.speaker ?? (activeLine < 2 ? currentSpeaker : nil))
+                                speaker: speakerInScene)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .animation(motion ? .easeInOut(duration: 0.24) : nil, value: exploring)
-                .task(id: run.stage) {
-                    activeLine = 0
-                    guard motion else { return }
-                    do {
-                        if exploring {
-                            try await Task.sleep(nanoseconds: 2_000_000_000)
-                            withAnimation(.easeInOut(duration: 0.2)) { activeLine = 1 }
-                        }
-                        try await Task.sleep(nanoseconds: 2_600_000_000)
-                        activeLine = 2
-                    } catch { return }
-                }
         } else {
+            let exploring = run.stage == .explore
             StoryScene(chapter: results ? run.lesson.chapters.count - 1 : run.chapter,
-                       beat: beat, lesson: run.lesson, paused: paused, speaking: voice.playing)
+                       beat: beat, lesson: run.lesson, paused: paused, speaking: voice.playing,
+                       index: results ? run.items.count - 1 : run.index,
+                       activeSpeaker: speakerInScene,
+                       target: exploring ? run.exchange?.target : nil,
+                       interact: exploring ? { run.arrive() } : nil)
         }
     }
 
-    var conversation: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
+    func conversation(_ station: StoryExchange) -> some View {
+        let narrow = type >= .xxLarge
+        let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2))
+                            : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 10) {
+            layout {
                 Text(run.lesson.title).font(.system(.title2, design: .rounded).weight(.heavy))
+                    .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
-                Spacer()
+                if !narrow { Spacer(minLength: 0) }
                 Button {
                     if voice.playing { voice.stop() }
-                    else { voice.converse(station.opener, turn(0), station.reply, turn(1)) }
+                    else {
+                        activeLine = 2
+                        voice.converse(station.opener, station.first, station.reply, station.second)
+                    }
                 } label: {
                     Label(voice.playing ? "Stop" : "Listen", systemImage: voice.playing ? "stop.circle.fill" : "speaker.wave.2.fill")
-                        .font(.subheadline.bold()).frame(minHeight: 44)
-                }.accessibilityIdentifier("market.listen")
+                        .font(.subheadline.bold()).fixedSize().frame(minHeight: 44)
+                }.accessibilityIdentifier(run.lesson.isMarket ? "market.listen" : "harbor.listen")
             }
             ForEach(0..<2, id: \.self) { line in
-                let name = turn(line)
-                let left = name == "Pip"
-                let text = line == 0 ? station.opener : station.reply
+                let name = line == 0 ? station.first : station.second
+                let left = line == 0
+                let text = left ? station.opener : station.reply
                 HStack(alignment: .bottom, spacing: 8) {
-                    if left { portrait(name) }
+                    if left && !type.isAccessibilitySize { portrait(name) }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(name).font(.system(.subheadline, design: .rounded).weight(.heavy))
                             .foregroundStyle(left ? Color.pine : Trail.math.tint)
@@ -570,19 +614,21 @@ private extension StoryLesson {
                     .padding(.vertical, 10).padding(.horizontal, 14)
                     .background(left ? Color.mintPaper : .sand, in: RoundedRectangle(cornerRadius: 19))
                     .overlay {
-                        if (voice.speaker == name || (!voice.playing && activeLine == line)) && motion {
+                        if speakerInScene == name {
                             RoundedRectangle(cornerRadius: 19).strokeBorder(left ? Color.fern : Trail.math.tint,
                                                                             lineWidth: 1.5)
                         }
                     }
-                    if !left { portrait(name) }
+                    if !left && !type.isAccessibilitySize { portrait(name) }
                 }.accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("story.line.\(line)")
+                    .id(left ? "dialogue-opener" : "dialogue-reply")
             }
         }
     }
 
-    func portrait(_ name: String) -> some View {
-        Image(name).resizable().scaledToFit().frame(width: 48, height: 54).accessibilityHidden(true)
+    func portrait(_ name: String, size: CGFloat = 48) -> some View {
+        Image(name).resizable().scaledToFit().frame(width: size, height: size * 1.125).accessibilityHidden(true)
     }
 
     var marketEvidence: some View {

@@ -12,15 +12,18 @@ struct HarborDiagram: View {
     var body: some View {
         let animated = motion && !reduceMotion
         Canvas { context, size in
-            let scale = min(size.width / 300, size.height / 52)
+            // Allow for the ascenders and descenders on the edge labels.
+            let scale = min(size.width / 300, size.height / 60)
             context.translateBy(x: (size.width - 300 * scale) / 2, y: (size.height - 52 * scale) / 2)
             context.scaleBy(x: scale, y: scale)
             HarborSketch(g: context, step: step).draw(lesson, chapter)
         }
-        .frame(maxWidth: 320).frame(height: 52)
-        .id(step)
-        .transition(animated ? .opacity.combined(with: .scale(scale: 0.97)) : .identity)
+        .frame(maxWidth: 320).frame(height: 60)
+        // Update one canvas in place. Crossfading separate canvases briefly
+        // printed two different values on the same marks.
+        .scaleEffect(animated && step == 2 ? 1.03 : 1)
         .animation(animated ? .easeOut(duration: 0.2) : nil, value: step)
+        .clipped()
         .accessibilityHidden(true)
     }
 }

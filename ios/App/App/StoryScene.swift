@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// All positions use the 2:1 postcard's coordinate system, including the lantern window.
+/// Lighthouse coordinates follow the 2:1 postcard. Later episodes have a taller exploration view.
 struct StoryScene: View {
     enum Beat: Equatable {
         case cover, arrive, teach(Int), question(Int), right, rethink, home
@@ -10,23 +10,45 @@ struct StoryScene: View {
     var lesson: HarborLesson = .lighthouse
     var paused = false
     var speaking = false
+    var index = 0
+    var activeSpeaker: String? = nil
+    var target: String? = nil
+    var interact: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
     private var still: Bool { paused || reduceMotion }
     private var story: StoryChapter { lesson.chapters[chapter] }
 
+    private var finchFacesDot: Bool {
+        // Keep Finch turned toward the other person for both halves of the dialogue.
+        let stop: Int
+        if case .teach = beat { stop = story.start } else { stop = index }
+        guard lesson.exchanges.indices.contains(stop) else { return true }
+        let pair = lesson.exchanges[stop]
+        if pair.first == "Finch" || pair.second == "Finch" {
+            return pair.partner(of: "Finch") == "Dot"
+        }
+        return activeSpeaker != "Pip"
+    }
+
     var body: some View {
+        if lesson.number >= 3 {
+            HarborStage(art: story.art, lesson: lesson.number, index: index, beat: beat,
+                        still: still, speaker: activeSpeaker, target: target, interact: interact,
+                        finchFacesDot: finchFacesDot)
+        } else {
+            lighthouse
+        }
+    }
+
+    private var lighthouse: some View {
         Image(story.art).resizable().aspectRatio(2, contentMode: .fit)
             .overlay {
                 GeometryReader { box in
                     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { frame in
                         let t = still ? 0 : max(0, frame.date.timeIntervalSince(start))
                         ZStack {
-                            if lesson.number == 1 {
-                                StoryWater(chapter: chapter, lit: beat == .home, time: t)
-                            } else {
-                                HarborWeather(lesson: lesson.number, time: t, finished: beat == .home)
-                            }
+                            StoryWater(chapter: chapter, lit: beat == .home, time: t)
                             let friends = ["Pip", "Finch", "Dot"].filter { $0 != story.speaker }
                             actor(friends[0], side: -1, size: box.size, elapsed: t)
                             actor(friends[1], side: 1, size: box.size, elapsed: t)
@@ -327,5 +349,231 @@ private struct HarborWeather: View {
                 }
             }
         }
+    }
+}
+
+/// Place the moving scenery in a fixed viewport. Only the illustrated badge is
+/// interactive; its accessible hit area stays put while the characters approach.
+private struct HarborStage: View {
+    let art: String
+    let lesson, index: Int
+    let beat: StoryScene.Beat
+    let still: Bool
+    let speaker, target: String?
+    let interact: (() -> Void)?
+    let finchFacesDot: Bool
+
+    @State private var opened = Date()
+    @State private var frozen: Date?
+    @State private var beatStart = 0.0
+    @State private var walkStart = 0.0
+    @State private var origin: CGFloat?
+    @State private var previous: CGFloat?
+
+    private var exploring: Bool { target != nil }
+    private var destination: CGFloat { CGFloat(index) * 144 + (exploring ? 0 : 72) }
+    private var prop: String { "HarborProp\(lesson)_\(index + 1)" }
+
+    private func elapsed(_ now: Date) -> Double {
+        max(0, (frozen ?? now).timeIntervalSince(opened))
+    }
+
+    var body: some View {
+        Color.clear.aspectRatio(exploring ? 1.5 : 2, contentMode: .fit)
+            .overlay {
+                GeometryReader { bounds in
+                    let size = bounds.size
+                    TimelineView(.animation(minimumInterval: 1 / 30, paused: still)) { clock in
+                        stage(size: size, time: elapsed(clock.date))
+                    }
+                    .accessibilityHidden(true)
+                    .allowsHitTesting(false)
+                    if let target, let interact {
+                        let diameter = max(48, min(size.width * 0.195, size.height * 0.32))
+                        Button(action: interact) {
+                            HarborPin(prop: prop, diameter: diameter, highlighted: true)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Explore \(target)")
+                        .accessibilityIdentifier("harbor.target")
+                        .position(x: size.width * markerX, y: size.height * 0.207)
+                    } else if beat != .cover && beat != .home {
+                        HarborPin(prop: prop, diameter: size.height * 0.212, highlighted: false)
+                            .position(x: size.width * markerX, y: size.height * 0.15)
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .onAppear {
+                opened = Date()
+                frozen = still ? opened : nil
+                previous = destination
+                origin = still || !exploring ? nil : destination - 72
+                beatStart = 0
+                walkStart = 0
+            }
+            .onChange(of: beat) { _ in beatStart = elapsed(Date()) }
+            .onChange(of: destination) { point in
+                let now = elapsed(Date())
+                let here = track(to: previous ?? point, time: now).feet
+                // A review can jump past several stops. Cut straight to that setting.
+                origin = !still && point > here && point - here <= 150 ? here : nil
+                previous = point
+                walkStart = now
+            }
+            .onChange(of: still) { paused in
+                let now = Date()
+                if paused {
+                    frozen = now
+                } else if let frozen {
+                    opened = opened.addingTimeInterval(now.timeIntervalSince(frozen))
+                    self.frozen = nil
+                }
+            }
+    }
+
+    private var markerX: CGFloat {
+        switch index % 3 {
+        case 0: return 0.34
+        case 1: return 0.66
+        default: return 0.5
+        }
+    }
+
+    /// The camera trails the walkers slightly. Floor detail and each foot use
+    /// the same distance in a 480-point world, including a tap during a pan.
+    private func track(to point: CGFloat, time: Double) -> (feet: CGFloat, camera: CGFloat) {
+        guard let origin else { return (point, point) }
+        let distance = point - origin
+        let duration = min(1.1, max(0.55, abs(distance) / 122))
+        let t = min(1, max(0, (time - walkStart) / duration))
+        let progress = t * t * (3 - 2 * t)
+        let feet = origin + distance * progress
+        let lead = min(12, max(0, distance * 0.16)) * sin(.pi * progress)
+        return (feet, feet - lead)
+    }
+
+    private func stage(size: CGSize, time: Double) -> some View {
+        let position = track(to: previous ?? destination, time: time)
+        let unit = size.width / 480
+        let height = size.height / max(unit, 0.001)
+        let pan = min(1, max(0, (position.camera + 72) / 1152))
+        let walking = abs(position.feet - destination) > 0.5
+        let x = position.feet - position.camera
+        let reaction = max(0, time - beatStart)
+        return ZStack(alignment: .topLeading) {
+            Color.clear.overlay(alignment: .topLeading) {
+                Image(art).resizable().frame(width: 640, height: 320)
+                    .offset(x: -160 * pan, y: (height - 320) * 0.73)
+            }
+            HarborWeather(lesson: lesson, time: time, finished: beat == .home)
+            if exploring && !still {
+                // Glints sit outside the hit area. The target itself never shifts under a tap.
+                ForEach([-1, 1], id: \.self) { side in
+                    let phase = time * 3.6 + Double(side)
+                    Image(systemName: "sparkle")
+                        .font(.system(size: 21))
+                        .foregroundStyle(Color.sand)
+                        .shadow(color: .pine, radius: 1.5)
+                        .scaleEffect(0.78 + 0.24 * sin(phase))
+                        .position(x: 480 * markerX + CGFloat(side * 60),
+                                  y: height * 0.207 + CGFloat(side * 18))
+                }
+            }
+            floorMarks(camera: position.camera)
+            actor("Pip", x: 92 + x, feet: height - 27, scale: 159,
+                  travel: position.feet, walking: walking, time: time, reaction: reaction)
+            actor("Dot", x: 383 + x, feet: height - 27, scale: 157,
+                  travel: position.feet, walking: walking, time: time, reaction: reaction)
+            actor("Finch", x: 238 + x, feet: height - 18, scale: 163,
+                  travel: position.feet, walking: walking, time: time, reaction: reaction)
+            if !still && (beat == .right || beat == .home) && reaction < 1.25 {
+                StarShower(time: reaction)
+            }
+        }
+        .frame(width: 480, height: height, alignment: .topLeading)
+        .scaleEffect(unit, anchor: .topLeading)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+    }
+
+    private func actor(_ name: String, x: CGFloat, feet: CGFloat, scale: CGFloat,
+                       travel: CGFloat, walking: Bool, time: Double, reaction: Double) -> some View {
+        let right = walking || name == "Pip" || (name == "Finch" && finchFacesDot)
+        let talking = name == speaker && !walking
+        let delay = name == "Pip" ? 0 : (name == "Dot" ? 0.24 : 0.14)
+        let pose: StoryPose
+        if walking { pose = .walking }
+        else if talking {
+            if case .teach = beat { pose = .pointing } else { pose = .talking }
+        } else if beat == .rethink { pose = .thinking }
+        else if (beat == .right || beat == .home) && reaction < 1.26 { pose = .cheering }
+        else { pose = .idle }
+        return ZStack {
+            Ellipse().fill(Color.black.opacity(0.22))
+                .frame(width: scale * 0.65, height: scale * 0.09)
+                .offset(y: scale * 0.42)
+            if talking {
+                Ellipse().stroke(Color.sand, lineWidth: 3.5)
+                    .frame(width: scale * 0.71, height: scale * 0.126)
+                    .offset(y: scale * 0.42)
+            }
+            StoryActor(name: name, pose: pose, time: time + delay, facingRight: right,
+                       walkDistance: travel / scale + delay)
+            if talking {
+                // A pulsing three-stroke accent by the speaker stays inside the drawing.
+                Canvas { g, _ in
+                    let side: CGFloat = name == "Pip" ? 0.85 : (right ? 0.80 : 0.20)
+                    g.translateBy(x: scale * side, y: scale * 0.196)
+                    g.scaleBy(x: right ? 1 : -1, y: 1)
+                    for n in -1...1 {
+                        var mark = Path()
+                        mark.move(to: CGPoint(x: 5, y: CGFloat(n * 7)))
+                        mark.addLine(to: CGPoint(x: 13 + 2 * sin(time * 9), y: CGFloat(n * 13)))
+                        g.stroke(mark, with: .color(Color.pine), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+                        g.stroke(mark, with: .color(.white), style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
+                    }
+                }
+            }
+        }
+        .frame(width: scale, height: scale)
+        .position(x: x, y: feet - scale * 0.41)
+    }
+
+    private func floorMarks(camera: CGFloat) -> some View {
+        Canvas { g, size in
+            // Inlaid pegs on the boards move with the feet, faster than the distant scenery.
+            for i in 0..<8 {
+                let offset = CGFloat(i * 76) - camera.truncatingRemainder(dividingBy: 76)
+                let y = size.height - 9
+                g.fill(Path(ellipseIn: CGRect(x: offset, y: y, width: 6, height: 3)),
+                       with: .color(.brown.opacity(0.42)))
+                g.fill(Path(ellipseIn: CGRect(x: offset, y: y + 2, width: 6, height: 1.5)),
+                       with: .color(Color.sand.opacity(0.55)))
+            }
+        }
+    }
+}
+
+private struct HarborPin: View {
+    let prop: String
+    let diameter: CGFloat
+    let highlighted: Bool
+
+    var body: some View {
+        ZStack {
+            if highlighted {
+                RoundedRectangle(cornerRadius: 3).fill(Color.pine)
+                    .frame(width: diameter * 0.24, height: diameter * 0.24)
+                    .rotationEffect(.degrees(45)).offset(y: diameter * 0.48)
+            }
+            Circle().fill(Color.pine).offset(y: highlighted ? 3 : 1)
+            Circle().fill(.white).padding(highlighted ? 3 : 1.5)
+            Circle().fill(Color.sand).padding(highlighted ? 6 : 3)
+            Image(prop).renderingMode(.original).resizable().scaledToFit()
+                .frame(width: diameter * 0.79, height: diameter * 0.79)
+        }
+        .frame(width: diameter, height: diameter)
+        .contentShape(Circle())
     }
 }

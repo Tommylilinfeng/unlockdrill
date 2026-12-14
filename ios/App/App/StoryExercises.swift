@@ -39,6 +39,7 @@ struct StoryExercises: View {
             let display = draft.replacingOccurrences(of: "-", with: "−")
             Text(display.isEmpty ? "Enter a number" : display)
                 .font(.system(display.isEmpty ? .headline : .title2, design: .rounded).bold())
+                .contentTransition(.identity)
                 .monospacedDigit().foregroundStyle(Color.pine)
                 .lineLimit(1).minimumScaleFactor(0.55)
                 .padding(.horizontal, 12).frame(maxWidth: .infinity, minHeight: 48)
@@ -76,7 +77,10 @@ struct StoryExercises: View {
             }
         } label: {
             Group {
-                if erase { Image(systemName: "delete.left") }
+                if erase {
+                    Image(systemName: "delete.left").resizable().scaledToFit()
+                        .frame(width: 28, height: 24)
+                }
                 else { Text(sign ? "±" : key) }
             }
             .font(.system(.title3, design: .rounded).bold())
@@ -107,6 +111,7 @@ struct StoryExercises: View {
         VStack(spacing: 10) {
             Text(supply.hint)
                 .font(.system(.subheadline, design: .rounded).bold())
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .foregroundStyle(Color.pine)
             VStack(spacing: 0) {
                 ForEach(0..<2) { row in
@@ -136,6 +141,7 @@ struct StoryExercises: View {
                 countButton(increase: false)
                 Text("\(count)")
                     .font(.system(.title, design: .rounded).weight(.heavy)).monospacedDigit()
+                    .contentTransition(.identity).lineLimit(1).minimumScaleFactor(0.75)
                     .foregroundStyle(Color.pine).frame(maxWidth: .infinity)
                     .accessibilityLabel("Quantity")
                     .accessibilityValue("\(count) of 12")
@@ -154,7 +160,7 @@ struct StoryExercises: View {
     private func countButton(increase: Bool) -> some View {
         Button { collect(count + (increase ? 1 : -1)) } label: {
             Image(systemName: increase ? "plus" : "minus")
-                .font(.title3.bold())
+                .font(.system(size: 21, weight: .bold))
                 .foregroundStyle(Color.pine)
                 .frame(width: 66, height: 48)
                 .background(Color.sand, in: RoundedRectangle(cornerRadius: 14))
@@ -184,18 +190,28 @@ struct StoryExercises: View {
     private var tiles: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                if ordered {
-                    Text(draft.isEmpty ? "Tap in order" : selected.map { item.text(for: $0) }.joined(separator: " → "))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("exercise.sequence")
-                } else {
-                    Text("Select both")
-                    Text("\(selected.count) of 2")
-                        .font(.subheadline.weight(.medium)).foregroundStyle(Color.quietInk)
+                Group {
+                    if ordered {
+                        Text(draft.isEmpty ? "Tap in order" : selected.map { item.text(for: $0) }.joined(separator: " → "))
+                            .accessibilityIdentifier("exercise.sequence")
+                    } else {
+                        let layout = type >= .xxLarge
+                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
+                            : AnyLayout(HStackLayout(spacing: 8))
+                        layout {
+                            Text("Select both")
+                            Text("\(selected.count) of 2")
+                                .font(.subheadline.weight(.medium)).foregroundStyle(Color.quietInk)
+                        }
+                    }
                 }
-                Spacer(minLength: 0)
+                .contentTransition(.identity)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 7)
                 Button { edit("") } label: {
                     Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 19, weight: .bold))
                         .frame(width: 48, height: 48).contentShape(Rectangle())
                 }
                 .disabled(draft.isEmpty)
@@ -216,7 +232,7 @@ struct StoryExercises: View {
                 }
             }
             Text(ordered ? "Tap a tile again to take it out of the sequence." : "Tap a checkmark to change your pick.")
-                .font(.footnote).foregroundStyle(Color.quietInk)
+                .font(.footnote).foregroundStyle(Color.quietInk).fixedSize(horizontal: false, vertical: true)
         }
     }
 
@@ -240,11 +256,16 @@ struct StoryExercises: View {
                     .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     .foregroundStyle(Color.ink)
             }
+            // A longer sequence above can move this whole row. Animate only
+            // the tile paint so the numeral and expression move together.
+            .transaction { $0.animation = nil }
             .padding(10).frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
-            .background(picked ? Color.mintPaper : .white, in: shape)
-            .overlay(shape.strokeBorder(picked ? Color.fern : Color.line, lineWidth: 2))
-            .background(shape.fill(picked ? Color.fern : Color.line).offset(y: 3))
-            .animation(motion ? .easeOut(duration: 0.16) : nil, value: picked)
+            .background {
+                shape.fill(picked ? Color.mintPaper : .white)
+                    .overlay(shape.strokeBorder(picked ? Color.fern : Color.line, lineWidth: 2))
+                    .background(shape.fill(picked ? Color.fern : Color.line).offset(y: 3))
+                    .animation(motion ? .easeOut(duration: 0.16) : nil, value: picked)
+            }
             .contentShape(shape)
         }
         .disabled(!ordered && selected.count == 2 && !picked)
@@ -291,9 +312,7 @@ private struct CollectionPiece: View {
                 Capsule().fill(.white.opacity(0.78)).frame(width: 3, height: 8)
                     .rotationEffect(.degrees(24)).offset(x: -10, y: 0)
             case .star:
-                Image(systemName: "star.fill").font(.system(size: 30)).foregroundStyle(Trail.math.tint).offset(y: 2)
-                Image(systemName: "star.fill").font(.system(size: 30)).foregroundStyle(gold)
-                Ellipse().fill(Color.sand).frame(width: 7, height: 15).rotationEffect(.degrees(28))
+                Image("HarborProp3_1").resizable().scaledToFit()
             case .row:
                 HStack(spacing: 0.5) {
                     ForEach(0..<8) { index in
@@ -307,17 +326,9 @@ private struct CollectionPiece: View {
                 Capsule().fill(coral).frame(width: 19, height: 5).offset(x: 2, y: -8)
                 Capsule().fill(gold).frame(width: 12, height: 7).offset(y: -11)
             case .crate:
-                RoundedRectangle(cornerRadius: 5).fill(Trail.math.tint).frame(width: 34, height: 30)
-                RoundedRectangle(cornerRadius: 2).strokeBorder(gold, lineWidth: 3).frame(width: 30, height: 26)
-                ForEach([-1.0, 1.0], id: \.self) { side in
-                    Capsule().fill(gold).frame(width: 33, height: 3).rotationEffect(.degrees(side * 40))
-                }
+                Image("HarborProp6_1").resizable().scaledToFit()
             case .lantern:
-                Capsule().fill(gold).frame(width: 3, height: 10).offset(y: 13)
-                RoundedRectangle(cornerRadius: 2).fill(Color.pine).frame(width: 17, height: 29).offset(y: -2)
-                Ellipse().fill(coral).frame(width: 31, height: 25).offset(y: -2)
-                Ellipse().fill(gold).frame(width: 17, height: 25).offset(y: -2)
-                Ellipse().fill(Color.sand).frame(width: 5, height: 12).offset(y: -2)
+                Image("HarborProp7_3").resizable().scaledToFit()
             case .token:
                 Circle().fill(Trail.math.tint).offset(y: 2)
                 Circle().fill(gold)

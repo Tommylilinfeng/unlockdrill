@@ -122,6 +122,10 @@ struct StoryRun {
         stage = finished ? .results : initialStage
     }
 
+    var exchange: StoryExchange? {
+        let stops = lesson.exchanges
+        return stops.indices.contains(index) ? stops[index] : nil
+    }
     var mode: HarborMode { lesson.drills[index].mode }
     var canCheck: Bool {
         guard stage == .ask, let selection else { return false }
@@ -132,7 +136,7 @@ struct StoryRun {
     var missed: [Int] { entry.picks.indices.filter { items[$0].answer != entry.picks[$0] } }
     var correct: Bool { selection == items[index].answer }
     private var initialStage: Stage {
-        lesson.isMarket ? .explore : afterArrival
+        exchange == nil ? afterArrival : .explore
     }
 
     private var afterArrival: Stage {

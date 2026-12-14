@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp6_8-Waves">
+<circle cx="63" cy="29" r="20" fill="#FFC849"/>
+<path d="M8 69Q34 64 34 39Q35 11 67 21Q47 25 55 43Q60 59 88 55L84 73H8Z" fill="#2B798E"/>
+<path d="M9 73Q41 64 40 38Q39 27 56 22Q38 51 72 63L84 64 84 74H9Z" fill="#82D7E3"/>
+<path d="M10 75Q18 68 29 75T48 75T67 75T86 75" stroke="#2B798E" stroke-width="8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="22" cy="34" r="5" fill="#82D7E3"/>
+<circle cx="15" cy="47" r="3" fill="#2B798E"/>
+</g>
+</svg>

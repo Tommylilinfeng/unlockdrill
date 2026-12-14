@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp5_8-Tent">
+<rect x="15" y="45" width="66" height="38" rx="4" fill="#F55243"/>
+<path d="M36 82L48 45 60 82Z" fill="#493345"/>
+<path d="M22 44H34V83H22ZM62 44H74V83H62Z" fill="#FFF8DF"/>
+<path d="M48 10V30" stroke="#92512E" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 5L70 13 48 18Z" fill="#FFC849"/>
+<path d="M5 46Q35 33 48 18Q60 33 91 46Z" fill="#B62E3B"/>
+<path d="M19 46L48 18 77 46H60L48 18 36 46Z" fill="#FFF8DF"/>
+<rect x="5" y="44" width="17" height="12" rx="6" fill="#F55243"/>
+<rect x="22" y="44" width="17" height="12" rx="6" fill="#FFF8DF"/>
+<rect x="39" y="44" width="17" height="12" rx="6" fill="#F55243"/>
+<rect x="56" y="44" width="17" height="12" rx="6" fill="#FFF8DF"/>
+<rect x="73" y="44" width="17" height="12" rx="6" fill="#F55243"/>
+</g>
+</svg>
