@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { currentAccount, signUp } from '../lib/account';
 import { adoptGuestProgress, syncProgress, ACCOUNTS } from '../lib/progress';
+import { recordAmplitude } from '../lib/amplitude';
+import { useSignupStart } from '../lib/useSignupStart';
 import { useTitle } from '../lib/useTitle';
 import './Join.css';
 
@@ -26,6 +28,7 @@ export default function Join() {
   const [subject, setSubject] = useState(subjects.find(s => s.key === deepLink) ?? subjects.find(s => s.key === initial.subject));
   const [days, setDays] = useState(paces.find(d => d === initial.days));
   const [step, setStep] = useState(0);
+  const startSignup = useSignupStart();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [adult, setAdult] = useState(false);
@@ -56,6 +59,7 @@ export default function Join() {
     try {
       const result = await signUp('', email, password);
       if (!result.ok) { setError(result.error); return; }
+      recordAmplitude(result.account ? 'sign_up' : 'signup_pending');
       setPassword(''); savePlan();
       if (!result.account) { setSent(true); return; }
       adoptGuestProgress(result.account.email);
@@ -108,7 +112,7 @@ export default function Join() {
         </> : <>
           <p className="fc-pass"><strong>{subject?.name}</strong> · {days} days a week</p>
           <form onSubmit={register}>
-            {!signedIn && <div className="fc-join-fields">
+            {!signedIn && <div className="fc-join-fields" onChange={canRegister ? startSignup : undefined}>
               <label>Email<input type="email" autoComplete="email" required value={email} onChange={e => setEmail(e.target.value)} /></label>
               <label>Password<input type="password" autoComplete="new-password" minLength={8} required placeholder="At least 8 characters" value={password} onChange={e => setPassword(e.target.value)} /></label>
             </div>}
