@@ -32,8 +32,8 @@ struct StoryScene: View {
     }
 
     var body: some View {
-        if lesson.number >= 3 {
-            HarborStage(art: story.art, lesson: lesson.number, index: index, beat: beat,
+        if lesson.isReading || lesson.number >= 3 {
+            HarborStage(art: story.art, lesson: lesson, index: index, beat: beat,
                         still: still, speaker: activeSpeaker, target: target, interact: interact,
                         finchFacesDot: finchFacesDot)
         } else {
@@ -356,7 +356,8 @@ private struct HarborWeather: View {
 /// interactive; its accessible hit area stays put while the characters approach.
 private struct HarborStage: View {
     let art: String
-    let lesson, index: Int
+    let lesson: HarborLesson
+    let index: Int
     let beat: StoryScene.Beat
     let still: Bool
     let speaker, target: String?
@@ -372,7 +373,13 @@ private struct HarborStage: View {
 
     private var exploring: Bool { target != nil }
     private var destination: CGFloat { CGFloat(index) * 144 + (exploring ? 0 : 72) }
-    private var prop: String { "HarborProp\(lesson)_\(index + 1)" }
+    private var prop: String {
+        lesson.isReading ? "SignalBadge\(lesson.number)" : "HarborProp\(lesson.number)_\(index + 1)"
+    }
+    private var symbol: String? {
+        guard lesson.isReading, index > 0, lesson.exchanges.indices.contains(index) else { return nil }
+        return lesson.exchanges[index].symbol
+    }
 
     private func elapsed(_ now: Date) -> Double {
         max(0, (frozen ?? now).timeIntervalSince(opened))
@@ -391,14 +398,14 @@ private struct HarborStage: View {
                     if let target, let interact {
                         let diameter = max(48, min(size.width * 0.195, size.height * 0.32))
                         Button(action: interact) {
-                            HarborPin(prop: prop, diameter: diameter, highlighted: true)
+                            HarborPin(prop: prop, symbol: symbol, diameter: diameter, highlighted: true)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Explore \(target)")
                         .accessibilityIdentifier("harbor.target")
                         .position(x: size.width * markerX, y: size.height * 0.207)
                     } else if beat != .cover && beat != .home {
-                        HarborPin(prop: prop, diameter: size.height * 0.212, highlighted: false)
+                        HarborPin(prop: prop, symbol: symbol, diameter: size.height * 0.212, highlighted: false)
                             .position(x: size.width * markerX, y: size.height * 0.15)
                             .accessibilityHidden(true)
                     }
@@ -467,7 +474,11 @@ private struct HarborStage: View {
                 Image(art).resizable().frame(width: 640, height: 320)
                     .offset(x: -160 * pan, y: (height - 320) * 0.73)
             }
-            HarborWeather(lesson: lesson, time: time, finished: beat == .home)
+            if lesson.isReading {
+                SignalMotion(episode: lesson.number, time: time, finished: beat == .home)
+            } else {
+                HarborWeather(lesson: lesson.number, time: time, finished: beat == .home)
+            }
             if exploring && !still {
                 // Glints sit outside the hit area. The target itself never shifts under a tap.
                 ForEach([-1, 1], id: \.self) { side in
@@ -557,6 +568,7 @@ private struct HarborStage: View {
 
 private struct HarborPin: View {
     let prop: String
+    let symbol: String?
     let diameter: CGFloat
     let highlighted: Bool
 
@@ -570,10 +582,97 @@ private struct HarborPin: View {
             Circle().fill(Color.pine).offset(y: highlighted ? 3 : 1)
             Circle().fill(.white).padding(highlighted ? 3 : 1.5)
             Circle().fill(Color.sand).padding(highlighted ? 6 : 3)
-            Image(prop).renderingMode(.original).resizable().scaledToFit()
-                .frame(width: diameter * 0.79, height: diameter * 0.79)
+            if let symbol {
+                Image(systemName: symbol).symbolRenderingMode(.palette)
+                    .foregroundStyle(Color.deepSea, Color.clover, Color.honey)
+                    .font(.system(size: diameter * 0.43, weight: .bold))
+            } else {
+                Image(prop).renderingMode(.original).resizable().scaledToFit()
+                    .frame(width: diameter * 0.79, height: diameter * 0.79)
+            }
         }
         .frame(width: diameter, height: diameter)
         .contentShape(Circle())
+    }
+}
+
+/// Foreground effects are drawn separately from the illustrated backdrops and the actors.
+private struct SignalMotion: View {
+    let episode: Int
+    let time: Double
+    let finished: Bool
+
+    var body: some View {
+        Canvas { g, size in
+            g.scaleBy(x: size.width / 480, y: size.height / 240)
+            switch episode {
+            case 1, 7:
+                for i in 0..<3 {
+                    let t = (time * 0.46 + Double(i) / 3).truncatingRemainder(dividingBy: 1)
+                    for side in [0.0, 180.0] {
+                        var wave = Path()
+                        wave.addArc(center: CGPoint(x: 241, y: 50), radius: 12 + 62 * t,
+                                    startAngle: .degrees(side - 34), endAngle: .degrees(side + 34), clockwise: false)
+                        g.stroke(wave, with: .color(.white.opacity(0.83 * (1 - t))), style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                    }
+                }
+            case 2:
+                for i in 0..<6 {
+                    let t = (time * 0.28 + Double(i) / 6).truncatingRemainder(dividingBy: 1)
+                    var sparkle = g
+                    sparkle.opacity = sin(t * .pi)
+                    sparkle.translateBy(x: 54 + Double(i) * 73, y: 75 + 24 * sin(Double(i) * 3.4) - t * 22)
+                    sparkle.draw(Image(systemName: "sparkle"), at: .zero)
+                }
+            case 3:
+                for i in 0..<8 {
+                    let t = (time * 0.14 + Double(i) / 8).truncatingRemainder(dividingBy: 1)
+                    var leaf = g
+                    leaf.translateBy(x: 35 + Double(i) * 58 + 30 * sin(9 * t), y: t * 211)
+                    leaf.rotate(by: .degrees(t * 360))
+                    leaf.fill(Path(ellipseIn: CGRect(x: -4, y: -9, width: 8, height: 18)),
+                              with: .color((i.isMultiple(of: 2) ? Color.sunshine : Color.clover).opacity(0.85)))
+                }
+            case 4:
+                let x = 530 - (time * 74).truncatingRemainder(dividingBy: 850)
+                for i in 0..<3 {
+                    let left = x + Double(i) * 88
+                    g.fill(Path(roundedRect: CGRect(x: left, y: 88, width: 85, height: 47), cornerRadius: 7),
+                           with: .color(.deepSea))
+                    for j in 0..<4 {
+                        g.fill(Path(roundedRect: CGRect(x: left + 6 + Double(j) * 19, y: 95, width: 15, height: 16), cornerRadius: 4),
+                               with: .color(.sand))
+                    }
+                }
+            case 5:
+                for side in [-1.0, 1.0] {
+                    var light = Path()
+                    let end = 240 + side * (82 + 76 * sin(time * 0.85))
+                    light.move(to: CGPoint(x: 240 + side * 158, y: 0))
+                    light.addLine(to: CGPoint(x: end - 55, y: 213))
+                    light.addLine(to: CGPoint(x: end + 55, y: 213))
+                    light.closeSubpath()
+                    g.fill(light, with: .color(.sand.opacity(0.24)))
+                }
+            default:
+                let center = CGPoint(x: 240, y: 58)
+                g.fill(Path(ellipseIn: CGRect(x: 203, y: 21, width: 74, height: 74)), with: .color(.sand))
+                for i in 0..<2 {
+                    let a = time * (i == 0 ? 0.7 : 0.07) + .pi * (i == 0 ? 1.0 : 0.5)
+                    let r = i == 0 ? 28.0 : 21.0
+                    var hand = Path()
+                    hand.move(to: center)
+                    hand.addLine(to: CGPoint(x: 240 + r * sin(a), y: 58 - r * cos(a)))
+                    g.stroke(hand, with: .color(.pine), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                }
+            }
+            if finished {
+                for i in 0..<14 {
+                    let x = 16 + Double(i) * 34
+                    let y = 25 + 15 * cos(time * 2.4 + Double(i))
+                    g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 6, height: 6)), with: .color(.sunshine))
+                }
+            }
+        }
     }
 }

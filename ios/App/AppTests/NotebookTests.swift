@@ -95,7 +95,10 @@ final class StoryCourseTests: XCTestCase {
         XCTAssertFalse(original.isStory)
         XCTAssertEqual(store.entries(legacy).map(\.id), legacy.ids)
         XCTAssertEqual(store.score(legacy), 1)
-        XCTAssertEqual(store.lessons(.reading).first?.id, "sat-rw-003+sat-rw-004")
+        XCTAssertEqual(store.originalPairs(.reading).first?.id, "sat-rw-003+sat-rw-004")
+        let words = Entry(subject: .reading, ids: ["sat-rw-003","sat-rw-004"], picks: ["A","C"])
+        XCTAssertEqual(store.score(words), 2)
+        XCTAssertNil(HarborLesson.matching(words.ids))
     }
 
     func testThreeExamplesLeadToEightQuestionsAndPerfectRunNeedsNoRetry() throws {
@@ -516,5 +519,95 @@ final class PracticePathTests: XCTestCase {
         XCTAssertEqual(run.entry.picks, picks)
         XCTAssertEqual(run.corrected, 2)
         XCTAssertFalse(run.needsReview)
+    }
+}
+
+@MainActor
+final class RadioStoryTests: XCTestCase {
+    private let store = TrailStore()
+    private let keys = [
+        "B AC A CAB C D BD A", "C AD B D A BCA C AD", "B C CAB D AC B C A",
+        "C B BD A C BCA D B", "B A BCA D AC B C A", "D AD B C CAB A D BC",
+        "B D AC C A CAB B D"
+    ].map { $0.split(separator: " ").map(String.init) }
+
+    func testEveryRadioStoryHasDistinctArtAndConnectedConversations() throws {
+        let episodes = store.lessons(.reading).filter(\.isStory)
+        XCTAssertEqual(episodes.count, 7)
+        XCTAssertEqual(Set(episodes.flatMap { $0.items.map(\.id) }).count, 56)
+        XCTAssertEqual(Set(RadioStories.all.map(\.art)).count, 7)
+        XCTAssertEqual(Set(episodes.flatMap(\.items).filter { $0.id.hasPrefix("sat-") }.map(\.id)),
+                       Set(store.bank.filter { $0.section == Trail.reading.rawValue }.map(\.id)))
+        XCTAssertTrue(Set(RadioStories.all.flatMap(\.ids)).isDisjoint(with: HarborLesson.all.flatMap(\.ids)))
+        let units = TrailUnit.groups(episodes + store.originalPairs(.reading))
+        XCTAssertEqual(units.map { $0.stops.map(\.number) }, [[1,2,3],[4,5],[6,7]])
+        for unit in units { XCTAssertNotNil(UIImage(named: unit.island)) }
+        for episode in episodes {
+            let story = try XCTUnwrap(episode.story)
+            XCTAssertTrue(story.isReading)
+            XCTAssertFalse(story.isMarket || story.isLighthouse)
+            XCTAssertNotNil(UIImage(named: story.art))
+            XCTAssertNotNil(UIImage(named: episode.artwork))
+            XCTAssertEqual(story.chapters.map(\.start), [0,3,6])
+            XCTAssertEqual(story.chapters.map(\.steps.count), [3,3,3])
+            XCTAssertEqual(story.exchanges.count, 8)
+            XCTAssertEqual(Set(story.exchanges.map(\.target)).count, 8)
+            for turn in story.exchanges {
+                XCTAssertNotEqual(turn.first, turn.second)
+                XCTAssertNotNil(UIImage(systemName: try XCTUnwrap(turn.symbol)), turn.target)
+                XCTAssertFalse(turn.opener.isEmpty || turn.reply.isEmpty || turn.takeaway.isEmpty)
+            }
+            XCTAssertEqual(episode.items.map(\.answer), keys[episode.number - 1])
+            for item in episode.items {
+                XCTAssertEqual(item.section, Trail.reading.rawValue)
+                XCTAssertFalse(item.explanation.isEmpty)
+                XCTAssertEqual(Set(item.choices.map(\.text)).count, item.choices.count)
+            }
+        }
+    }
+
+    func testAllRadioLessonsCheckResumeAndRetryWithinSubject() {
+        for (story, answers) in zip(RadioStories.all, keys) {
+            let fresh = Entry(subject: .reading, ids: story.ids)
+            let items = store.entries(fresh)
+            var run = StoryRun(items: items, entry: fresh)
+            let wrongSubject = Entry(subject: .math, ids: story.ids)
+            XCTAssertEqual(StoryRun(items: items, entry: wrongSubject).stage, .unavailable)
+            for (i, answer) in answers.enumerated() {
+                run = StoryRun(items: items, entry: run.entry)
+                XCTAssertEqual(run.index, i)
+                XCTAssertEqual(run.stage, .explore)
+                run.arrive()
+                if [0,3,6].contains(i) {
+                    for step in 0..<3 {
+                        XCTAssertEqual(run.stage, .teach(step))
+                        run.advance()
+                    }
+                }
+                XCTAssertEqual(run.stage, .ask)
+                XCTAssertFalse(run.check())
+                if answer.count > 1 {
+                    run.choose(String(answer.prefix(1)))
+                    XCTAssertFalse(run.canCheck)
+                }
+                run.choose(i == 0 ? (answer == "A" ? "B" : "A") : answer)
+                XCTAssertTrue(run.check())
+                XCTAssertFalse(run.check())
+                XCTAssertEqual(run.stage, .feedback)
+                run.advance()
+            }
+            XCTAssertEqual(run.stage, .results)
+            XCTAssertEqual(run.missed, [0])
+            let original = run.entry
+            run.retry()
+            XCTAssertEqual(run.index, 0)
+            run.choose(answers[0])
+            XCTAssertTrue(run.check())
+            run.advance()
+            XCTAssertEqual(run.stage, .results)
+            XCTAssertFalse(run.needsReview)
+            XCTAssertEqual(run.entry, original)
+            XCTAssertEqual(store.score(original), 7)
+        }
     }
 }

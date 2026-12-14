@@ -87,7 +87,7 @@ struct CourseGuide: View {
                         ForEach(chapter.steps.indices, id: \.self) { i in
                             let step = chapter.steps[i]
                             VStack(alignment: .leading, spacing: 5) {
-                                Text(step.math).font(.system(.headline, design: .rounded).weight(.heavy))
+                                Text(step.example).font(.system(.headline, design: .rounded).weight(.heavy))
                                 Text(step.note)
                             }.padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
                         }

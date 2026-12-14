@@ -7,10 +7,10 @@ struct StoryChapter {
     let steps: [Step]
 
     struct Step {
-        let line, math, note: String
-        init(_ line: String, _ math: String, _ note: String) {
+        let line, example, note: String
+        init(_ line: String, _ example: String, _ note: String) {
             self.line = line
-            self.math = math
+            self.example = example
             self.note = note
         }
     }
@@ -112,7 +112,8 @@ struct StoryRun {
         self.entry = entry
         index = min(entry.picks.count, max(0, items.count - 1))
         stage = .unavailable
-        guard let match, entry.subject == .math, items.map(\.id) == entry.ids,
+        guard let match, entry.subject == match.subject,
+              items.allSatisfy({ $0.section == match.subject.rawValue }), items.map(\.id) == entry.ids,
               entry.picks.count <= items.count else { return }
         for i in items.indices {
             let mode = match.drills[i].mode

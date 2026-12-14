@@ -209,7 +209,7 @@ struct StoryExercises: View {
             .font(.system(.headline, design: .rounded).bold()).foregroundStyle(Color.pine)
             .padding(.leading, 13).background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 15))
 
-            let columns = ordered || type >= .xxLarge ? 1 : 2
+            let columns = item.section == Trail.reading.rawValue || ordered || type >= .xxLarge ? 1 : 2
             Grid(horizontalSpacing: 10, verticalSpacing: 11) {
                 ForEach(Array(stride(from: 0, to: item.choices.count, by: columns)), id: \.self) { start in
                     GridRow {

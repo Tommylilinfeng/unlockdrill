@@ -17,6 +17,7 @@
 		684CF32B43DB444EABEB9435 /* HarborLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F03F49423A54F1692A3437B /* HarborLesson.swift */; };
 		772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC151D701E704804AC792018 /* StoryActor.swift */; };
 		CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */; };
+		F4C47184DFA04A64BF85F994 /* RadioStories.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D103F6291244EB6B8739AC1 /* RadioStories.swift */; };
 		2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DD9CC6020A490898573B75 /* StoryLesson.swift */; };
 		EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDB91A03E5140648D67B884 /* StoryScene.swift */; };
 		A28CC68A74854029993C0D55 /* HarborWelcome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1DAAB0367C9488F9A01096C /* HarborWelcome.swift */; };
@@ -128,6 +129,7 @@
 		2F03F49423A54F1692A3437B /* HarborLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborLesson.swift; sourceTree = "<group>"; };
 		EC151D701E704804AC792018 /* StoryActor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryActor.swift; sourceTree = "<group>"; };
 		DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryCourse.swift; sourceTree = "<group>"; };
+		4D103F6291244EB6B8739AC1 /* RadioStories.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = RadioStories.swift; sourceTree = "<group>"; };
 		40DD9CC6020A490898573B75 /* StoryLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryLesson.swift; sourceTree = "<group>"; };
 		9DDB91A03E5140648D67B884 /* StoryScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryScene.swift; sourceTree = "<group>"; };
 		A1DAAB0367C9488F9A01096C /* HarborWelcome.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborWelcome.swift; sourceTree = "<group>"; };
@@ -287,6 +289,7 @@
 				2F03F49423A54F1692A3437B /* HarborLesson.swift */,
 				EC151D701E704804AC792018 /* StoryActor.swift */,
 				DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */,
+				4D103F6291244EB6B8739AC1 /* RadioStories.swift */,
 				40DD9CC6020A490898573B75 /* StoryLesson.swift */,
 				9DDB91A03E5140648D67B884 /* StoryScene.swift */,
 				A1DAAB0367C9488F9A01096C /* HarborWelcome.swift */,
@@ -618,6 +621,7 @@
 				684CF32B43DB444EABEB9435 /* HarborLesson.swift in Sources */,
 				772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */,
 				CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */,
+				F4C47184DFA04A64BF85F994 /* RadioStories.swift in Sources */,
 				2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */,
 				EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */,
 				A28CC68A74854029993C0D55 /* HarborWelcome.swift in Sources */,

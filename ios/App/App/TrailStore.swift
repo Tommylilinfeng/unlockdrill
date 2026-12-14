@@ -84,6 +84,7 @@ final class TrailStore: ObservableObject {
         storageKey = Self.key + (UserDefaults.standard.string(forKey: Self.ownerKey).map { "." + $0 } ?? "")
         #if DEBUG && targetEnvironment(simulator)
         if Self.previewWelcome { storageKey = Self.key }
+        else if Self.previewReading { storageKey = Self.key + ".preview.reading-story" }
         else if Self.previewTrail {
             storageKey = Self.key + (ProcessInfo.processInfo.arguments.contains("-uiChecks") ? ".qa.trail" : ".preview.trail")
         } else if Self.previewStory { storageKey = Self.key + ".preview.math-story" }
@@ -92,7 +93,9 @@ final class TrailStore: ObservableObject {
         var loaded = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
         #if DEBUG && targetEnvironment(simulator)
         if Self.previewWelcome { loaded = Notebook() }
-        if Self.previewStory && (data == nil || !Self.previewTrail) { loaded.subject = .math }
+        if Self.previewStory && (data == nil || !Self.previewTrail) {
+            loaded.subject = Self.previewReading ? .reading : .math
+        }
         #endif
         book = loaded
         if let url = Bundle.main.url(forResource: "questions.sat", withExtension: "json", subdirectory: "public"),
@@ -104,7 +107,8 @@ final class TrailStore: ObservableObject {
     #if DEBUG && targetEnvironment(simulator)
     static let previewWelcome = ProcessInfo.processInfo.arguments.contains("-uiOnboarding")
     static var previewTrail: Bool { ProcessInfo.processInfo.arguments.contains("-previewTrail") }
-    static var previewStory: Bool { previewTrail || ProcessInfo.processInfo.arguments.contains("-previewMathStory") }
+    static var previewReading: Bool { ProcessInfo.processInfo.arguments.contains("-previewReadingStory") }
+    static var previewStory: Bool { previewReading || previewTrail || ProcessInfo.processInfo.arguments.contains("-previewMathStory") }
     #endif
 
     private func resolve(_ ids: [String]) -> [Item] {
@@ -114,16 +118,16 @@ final class TrailStore: ObservableObject {
     }
 
     func lessons(_ subject: Trail) -> [TrailLesson] {
-        guard subject == .math else { return originalPairs(subject) }
-        let course = HarborLesson.all.compactMap { lesson -> TrailLesson? in
+        let episodes = HarborLesson.course(subject)
+        let course = episodes.compactMap { lesson -> TrailLesson? in
             let items = resolve(lesson.ids)
             guard items.count == lesson.ids.count else { return nil }
-            return TrailLesson(subject: .math, number: lesson.number, items: items)
+            return TrailLesson(subject: subject, number: lesson.number, items: items)
         }
         // Keep a former two-question lesson visible until its existing attempt finishes.
-        let saved = originalPairs(.math).filter { book.resume($0) != nil }
+        let saved = originalPairs(subject).filter { book.resume($0) != nil }
         return course + saved.enumerated().map { i, pair in
-            TrailLesson(subject: .math, number: HarborLesson.all.count + i + 1, items: pair.items)
+            TrailLesson(subject: subject, number: episodes.count + i + 1, items: pair.items)
         }
     }
 

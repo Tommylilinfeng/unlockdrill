@@ -26,7 +26,7 @@ struct StoryLesson: View {
     private var beat: StoryScene.Beat {
         switch run.stage {
         case .explore: return .arrive
-        case .teach(let step): return run.lesson.number == 1 && step == 0 ? .arrive : .teach(step)
+        case .teach(let step): return run.lesson.isLighthouse && step == 0 ? .arrive : .teach(step)
         case .ask: return .question(run.index)
         case .feedback: return run.correct ? .right : .rethink
         case .results: return .home
@@ -108,7 +108,7 @@ struct StoryLesson: View {
         switch run.stage {
         case .explore: return true
         case .results: return !type.isAccessibilitySize
-        case .teach(let step): return run.lesson.number == 1 && step == 0 && !compact && type <= .large
+        case .teach(let step): return run.lesson.isLighthouse && step == 0 && !compact && type <= .large
         default: return false
         }
     }
@@ -119,12 +119,12 @@ struct StoryLesson: View {
                 Image(systemName: "xmark").font(.headline).frame(width: 44, height: 48)
             }.accessibilityLabel(run.finished ? "Close lesson" : "Save and exit").accessibilityIdentifier("story.exit")
             if results || run.stage == .unavailable {
-                Text(results ? "Lesson results" : "Math").font(.headline)
+                Text(results ? "Lesson results" : run.lesson.section).font(.headline)
                 Spacer()
             } else {
                 VStack(alignment: .leading, spacing: 7) {
                     HStack(spacing: 5) {
-                        Text(run.retrying ? "Mistake review" : "Math · Lesson \(run.lesson.number)")
+                        Text(run.retrying ? "Mistake review" : "\(run.lesson.section) · Lesson \(run.lesson.number)")
                         Spacer(minLength: 0)
                         Text("\(run.ordinal)/\(run.questionTotal)").monospacedDigit()
                             .accessibilityLabel("Question \(run.ordinal) of \(run.questionTotal)")
@@ -187,14 +187,17 @@ struct StoryLesson: View {
                     }.accessibilityElement().accessibilityLabel("Step \(index + 1) of \(chapter.steps.count)")
                 }.foregroundStyle(Color.pine)
                 VStack(spacing: 9) {
-                    if run.lesson.isMarket {
+                    if run.lesson.isReading {
+                        ReadingMark(index: index, motion: motion)
+                    } else if run.lesson.isMarket {
                         marketDiagram(index)
-                    } else if run.lesson.number == 1 {
+                    } else if run.lesson.isLighthouse {
                         TeachingDiagram(chapter: run.chapter, step: index, motion: motion)
                     } else {
                         HarborDiagram(lesson: run.lesson.number, chapter: run.chapter, step: index, motion: motion)
                     }
-                    Text(step.math).font(.system(.title, design: .rounded).weight(.heavy))
+                    Text(step.example).font(.system(run.lesson.isReading ? .title2 : .title, design: .rounded).weight(.heavy))
+                        .fixedSize(horizontal: false, vertical: true)
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, compact || showsScene(compact) ? 12 : 18).padding(.horizontal, 12)
@@ -226,7 +229,10 @@ struct StoryLesson: View {
                 Text(run.index == 3 ? "Jam chart · (jars, dollars)" : "Bread ticket · 3 loaves + $4 tin")
                     .font(.subheadline.bold()).foregroundStyle(Color.quietInk)
             }
-            Text(item.prompt).font(.system(compact ? .headline : .title3, design: .rounded).weight(.bold)).lineSpacing(2)
+            Group {
+                if run.lesson.isReading { ReadingPrompt(text: item.prompt) }
+                else { Text(item.prompt).font(.system(compact ? .headline : .title3, design: .rounded).weight(.bold)).lineSpacing(2) }
+            }.accessibilityElement(children: .combine)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
                 .accessibilityIdentifier("story.q\(run.index + 1)")
             if run.retrying {
@@ -236,14 +242,14 @@ struct StoryLesson: View {
             if run.lesson.isMarket && (run.index == 3 || run.index == 5 || run.index == 6) && !type.isAccessibilitySize {
                 marketEvidence
             }
-            if run.lesson.number == 1, let equation = StoryCourse.substitution(for: item.id) {
+            if run.lesson.isLighthouse, let equation = StoryCourse.substitution(for: item.id) {
                 substitution(equation.left, equation.right)
             }
             if run.mode == .choice {
                 // Keep every answer in the accessibility tree even when only one row fits.
                 let short = type <= .large && !run.retrying && !run.lesson.isMarket &&
                     (compact ? item.prompt.count < 58 && run.lesson.number > 1 : item.prompt.count < 150)
-                let columns = type >= .xxLarge || short ? 1 : 2
+                let columns = run.lesson.isReading || type >= .xxLarge || short ? 1 : 2
                 Grid(horizontalSpacing: 12, verticalSpacing: 13) {
                     ForEach(Array(stride(from: 0, to: item.choices.count, by: columns)), id: \.self) { start in
                         GridRow {
@@ -348,7 +354,7 @@ struct StoryLesson: View {
             }.padding(17).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color.white, in: RoundedRectangle(cornerRadius: 22))
                 .background(RoundedRectangle(cornerRadius: 22).fill(color.opacity(0.14)).offset(y: 4))
-            if run.lesson.number == 1 && type <= .large {
+            if run.lesson.isLighthouse && type <= .large {
                 if let substitution = StoryCourse.substitution(for: item.id) {
                     equationCheck(substitution.left, item.text(for: item.answer), substitution.right)
                 } else if item.id == "harbor-m-1" {
@@ -400,7 +406,7 @@ struct StoryLesson: View {
                             .accessibilityIdentifier("story.corrected")
                         Text("Your first score stays in the journal.").font(.footnote.weight(.medium))
                     } else {
-                        Text("Math · Lesson \(run.lesson.number)").font(.subheadline.bold())
+                        Text("\(run.lesson.section) · Lesson \(run.lesson.number)").font(.subheadline.bold())
                     }
                 }
             }.padding(compact ? 11 : 15).frame(maxWidth: .infinity, alignment: .leading)
@@ -442,7 +448,7 @@ struct StoryLesson: View {
                     .keyboardShortcut(.defaultAction)
             }
         case .teach(let step):
-            let row = (compact || run.lesson.number == 1) && type < .xxLarge
+            let row = (compact || run.lesson.isLighthouse) && type < .xxLarge
             let layout = row ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 4))
             layout {
                 Button(row ? "Skip example" : "Skip to practice") { voice.stop(); run.skip() }
@@ -478,7 +484,7 @@ struct StoryLesson: View {
     }
 
     private var nextLesson: TrailLesson? {
-        store.lessons(.math).first { $0.number == run.lesson.number + 1 && $0.isStory }
+        store.lessons(run.lesson.subject).first { $0.number == run.lesson.number + 1 && $0.isStory }
     }
 
     private func next(_ label: String) -> some View {
@@ -570,7 +576,7 @@ struct MathStoryPreview: View {
         return 1
     }()
     var body: some View {
-        if let open, let lesson = store.lessons(.math).first(where: { $0.isStory && $0.number == open }) {
+        if let open, let lesson = store.lessons(store.book.subject).first(where: { $0.isStory && $0.number == open }) {
             StoryLesson(store: store, visit: LessonVisit(entry: store.pickUp(lesson), reviewing: false)) {
                 self.open = nil
             }
@@ -842,5 +848,48 @@ private struct AnswerStars: View {
             }
         }.clipped().allowsHitTesting(false).accessibilityHidden(true)
             .onAppear { lifted = true }
+    }
+}
+
+/// Keep passage text and the task in reading order. Only the illustration above can move.
+private struct ReadingPrompt: View {
+    let text: String
+    var body: some View {
+        let sections = text.components(separatedBy: "\n\n")
+        let instructionFirst = sections.first?.hasPrefix("Which choice completes") == true
+        VStack(alignment: .leading, spacing: 12) {
+            if sections.count == 2 {
+                Text(sections[instructionFirst ? 1 : 0])
+                    .font(.system(.title3, design: .serif)).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.sand.opacity(0.8), in: RoundedRectangle(cornerRadius: 16))
+            }
+            Text(sections.count == 2 ? sections[instructionFirst ? 0 : 1] : text)
+                .font(.system(.headline, design: .rounded).weight(.bold))
+                .lineSpacing(2).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct ReadingMark: View {
+    let index: Int
+    let motion: Bool
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ForEach(0..<3) { i in
+                if i > 0 {
+                    Capsule().fill(i <= index ? Color.honey : .white).frame(width: 17, height: 4)
+                }
+                Image(systemName: ["text.magnifyingglass", "pencil", "checkmark"][i])
+                    .font(.system(size: 18, weight: .black))
+                    .foregroundStyle(i == index ? Color.white : .pine)
+                    .frame(width: 37, height: 37)
+                    .background(i == index ? Color.fern : Color.white, in: Circle())
+                    .scaleEffect(index == i ? 1.08 : 0.88)
+                    .animation(motion ? .spring(response: 0.28, dampingFraction: 0.72) : nil, value: index)
+            }
+        }.accessibilityHidden(true)
     }
 }

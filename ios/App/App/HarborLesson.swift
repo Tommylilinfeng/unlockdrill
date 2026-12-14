@@ -48,9 +48,9 @@ enum HarborDrill {
         }
     }
 
-    func makeItem(id: String) -> Item? {
+    func makeItem(id: String, subject: Trail = .math) -> Item? {
         func question(_ topic: String, _ prompt: String, _ options: [String], _ answer: String, _ why: String) -> Item {
-            Item(id: id, section: Trail.math.rawValue, topic: topic, prompt: prompt,
+            Item(id: id, section: subject.rawValue, topic: topic, prompt: prompt,
                  answer: answer, explanation: why,
                  choices: zip(["A", "B", "C", "D"], options).map { Item.Choice(key: $0, text: $1) })
         }
@@ -71,9 +71,11 @@ enum HarborDrill {
 /// Two lines before the task and a story beat after the learner checks it.
 struct StoryExchange {
     let target, first, opener, second, reply, takeaway: String
+    let symbol: String?
 
     init(_ target: String, _ first: String, _ opener: String, _ second: String,
-         _ reply: String, _ takeaway: String) {
+         _ reply: String, _ takeaway: String, symbol: String? = nil) {
+        self.symbol = symbol
         self.target = target
         self.first = first
         self.opener = opener
@@ -84,6 +86,7 @@ struct StoryExchange {
 
     /// The footer is also a named alternative to tapping the illustrated prop.
     var action: String {
+        if symbol != nil { return "Inspect the " + target.lowercased() }
         let verb: String
         switch target {
         case "Stars", "Patches", "Tickets", "Seats": verb = "Count"
@@ -108,13 +111,21 @@ struct StoryExchange {
 
 struct HarborLesson {
     let number: Int
+    let subject: Trail
+    private let dialogue: [StoryExchange]?
+    var isReading: Bool { subject == .reading }
+    var isLighthouse: Bool { subject == .math && number == 1 }
+    var section: String { isReading ? "R&W" : "Math" }
     let title, blurb, ending, payoff, art: String
     let chapters: [StoryChapter]
     let drills: [HarborDrill]
     let ids: [String]
 
     init(number: Int, title: String, blurb: String, ending: String, payoff: String,
-         art: String, chapters: [StoryChapter], drills: [HarborDrill]) {
+         art: String, chapters: [StoryChapter], drills: [HarborDrill],
+         subject: Trail = .math, dialogue: [StoryExchange]? = nil) {
+        self.subject = subject
+        self.dialogue = dialogue
         self.number = number
         self.title = title
         self.blurb = blurb
@@ -125,13 +136,15 @@ struct HarborLesson {
         self.drills = drills
         self.ids = drills.enumerated().map { index, drill in
             if case let .bank(id) = drill { return id }
+            if subject == .reading { return "signal-\(number)-\(index + 1)" }
             return "harbor-\(number)-\(index + 1)"
         }
     }
 
-    var isMarket: Bool { number == 2 }
+    var isMarket: Bool { subject == .math && number == 2 }
     var exchanges: [StoryExchange] {
-        isMarket ? Self.marketStops : Self.conversations[number] ?? []
+        if let dialogue { return dialogue }
+        return isMarket ? Self.marketStops : Self.conversations[number] ?? []
     }
 
     func teacher(at index: Int, step: Int) -> String {
@@ -151,11 +164,13 @@ struct HarborLesson {
     )
 
     static let all: [HarborLesson] = [.lighthouse, .market, .bakery, .kites, .fair, .ferry, .festival]
-    static func matching(_ ids: [String]) -> HarborLesson? { all.first { $0.ids == ids } }
+    static func course(_ subject: Trail) -> [HarborLesson] { subject == .math ? all : RadioStories.all }
+    static let catalog = all + RadioStories.all
+    static func matching(_ ids: [String]) -> HarborLesson? { catalog.first { $0.ids == ids } }
     static let customItems: [String: Item] = {
         var list = StoryCourse.questions
-        for story in all {
-            list += zip(story.drills, story.ids).compactMap { $0.makeItem(id: $1) }
+        for story in catalog {
+            list += zip(story.drills, story.ids).compactMap { $0.makeItem(id: $1, subject: story.subject) }
         }
         return Dictionary(uniqueKeysWithValues: list.map { ($0.id, $0) })
     }()

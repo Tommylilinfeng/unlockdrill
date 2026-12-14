@@ -8,22 +8,21 @@ struct TrailUnit: Identifiable {
 
     static func groups(_ lessons: [TrailLesson]) -> [TrailUnit] {
         var units: [TrailUnit] = []
+        func unit(_ id: Int, _ range: ClosedRange<Int>, _ title: String,
+                  _ island: String, _ guide: String, _ color: Color, _ edge: Color) {
+            let stops = lessons.filter { range.contains($0.number) && $0.isStory }
+            if !stops.isEmpty {
+                units.append(TrailUnit(id: id, title: title, island: island, guide: guide,
+                                       color: color, edge: edge, stops: stops))
+            }
+        }
         if lessons.first?.subject == .reading {
-            for start in stride(from: 0, to: lessons.count, by: 3) {
-                let stops = Array(lessons.dropFirst(start).prefix(3))
-                units.append(TrailUnit(id: units.count + 1, title: "Reading & Writing",
-                                       island: "PathReading", guide: "Finch",
-                                       color: .lagoon, edge: .deepSea, stops: stops))
-            }
+            unit(1, 1...3, "Station Seven", "PathReading", "Finch", .lagoon, .deepSea)
+            unit(2, 4...5, "Behind the scenes", "SignalTheater", "Dot",
+                 Color(red: 0.75, green: 0.26, blue: 0.22), Color(red: 0.6, green: 0.18, blue: 0.16))
+            unit(3, 6...7, "Midnight radio", "SignalTower", "Pip",
+                 Color(red: 0.39, green: 0.33, blue: 0.74), Color(red: 0.25, green: 0.20, blue: 0.54))
         } else {
-            func unit(_ id: Int, _ range: ClosedRange<Int>, _ title: String,
-                      _ island: String, _ guide: String, _ color: Color, _ edge: Color) {
-                let stops = lessons.filter { range.contains($0.number) && $0.isStory }
-                if !stops.isEmpty {
-                    units.append(TrailUnit(id: id, title: title, island: island, guide: guide,
-                                           color: color, edge: edge, stops: stops))
-                }
-            }
             unit(1, 1...3, "Harbor helpers", "PathHarbor", "Pip", .clover, .evergreen)
             unit(2, 4...5, "Kite festival", "PathFair", "Finch", .lagoon, .deepSea)
             unit(3, 6...7, "Lantern night", "PathNight", "Dot",
@@ -47,6 +46,7 @@ extension TrailLesson {
             default: return "PathBoat"
             }
         }
+        if story.isReading { return "SignalBadge\(story.number)" }
         switch story.number {
         case 1: return "PathBoat"
         case 2: return "MarketItem1"
@@ -196,7 +196,7 @@ private struct PracticePath: View {
                                     banner(unit).id(unit.id)
                                 }
                             }
-                            ForEach(lessons.filter { $0.subject == .math && !$0.isStory }) { earlier in
+                            ForEach(lessons.filter { !$0.isStory }) { earlier in
                                 Button("Resume earlier practice · \(earlier.title)") {
                                     open(LessonVisit(entry: store.pickUp(earlier), reviewing: false))
                                 }.buttonStyle(ChunkyButtonStyle(prominent: false)).padding()
@@ -417,7 +417,7 @@ private struct UnitRoute: View {
                 }
             }
             let x = width * (reversed ? 0.88 : 0.12)
-            let prop = unit.island == "PathReading" ? "PathQuill" :
+            let prop = unit.stops.first?.subject == .reading ? (unit.stops.first?.artwork ?? "PathQuill") :
                 unit.id == 1 ? "PathBoat" : unit.id == 2 ? "HarborProp5_4" : "HarborProp7_3"
             TimelineView(.animation(minimumInterval: 1.0 / 20, paused: still || !active)) { tick in
                 let wave = still || !active ? 0 : sin(tick.date.timeIntervalSinceReferenceDate * 2)
@@ -444,8 +444,7 @@ private struct UnitRoute: View {
         let done = book.lastResult(lesson) != nil
         let current = next == lesson.id
         let status = count > 0 ? "Resume" : done ? "Completed" : "Start"
-        let label = lesson.subject == .math ? lesson.title :
-            (lesson.number == 1 ? "Word meaning" : lesson.number == 2 ? "Sentences" : "Agreement")
+        let label = lesson.title
         return Button { select(lesson) } label: {
             VStack(spacing: 6) {
                 if stacked && current {

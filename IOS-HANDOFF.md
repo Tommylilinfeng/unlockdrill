@@ -647,3 +647,17 @@ On the dedicated iPhone 17 Pro Simulator, four process relaunches per build show
 iPhone 17 Pro and SE (3rd generation) Simulators on iOS 26.0.1 covered the samples, goal, keyboard, validation, blocking invitation, Settings and account UI. The SE also ran at Accessibility Large. Native tests passed 32/32 and app-service and web tests passed 32/32. The question validator, lint, web build, OpenSpec strict validation, Simulator builds and unsigned iPhone Release build passed. The iOS 26 Simulator swallowed input in the new-password field, so Simulator uses the password content type and physical iPhone builds keep Apple’s new-password type.
 
 The normal launch uses no arguments. The isolated Debug Simulator flag -uiOnboarding exercises account UI with synthetic data only. The existing -previewTrail route still skips signup. There was no real registration, reset email, account deletion, production sync, or physical Screen Time test. Real AutoFill, permission approval, Instagram shielding, alerts and unlock windows need a signed iPhone build. Captures and the short recording are in ~/Movies/UnlockDrill-QA/Welcome-2026-12-14/.
+
+## 2026-12-14 · Station Seven, the Reading and Writing route
+
+Pip, Finch and Dot trace a broadcast from a closed studio to a rooftop microphone. Each stop has its own setting and eight exchanges. Three worked examples per episode introduce context, evidence, transitions, agreement, punctuation, synthesis and purpose. The route shares Math’s walking, speaking, feedback and pause controls. Learners can skip an example, leave during a lesson and correct misses without replacing the first score.
+
+All five original bank items keep their identifiers. The 51 new items live in RadioStories.swift. Earlier unfinished short lessons remain available. The Screen Time prompt continues to draw from the short bank. No backend schema, collection, entitlement or scheduling rules changed in this Reading update.
+
+**Checks performed**
+
+34 native tests passed, including checking, resuming and retrying all seven English episodes. The 32 web and service tests, question bank validator, web build, lint and strict OpenSpec validation passed. On iOS 26.0.1 Simulator, the iPhone 17 Pro opened each new setting, example and first question. An isolated signup run completed the first lesson, corrected one miss, continued to Double take and reopened the original 7/8 from the journal. It also opened Settings → App blocking. The SE (3rd generation) covered pause, a process relaunch after a miss, a long passage and a punctuation question at Accessibility Large.
+
+**Release boundary**
+
+The Debug Simulator account preview uses a synthetic address and a local journal. The iPhone archive uses the configured signup service and excludes those preview switches. To test on an iPhone, verify a new test email if prompted. Open Settings → App blocking → Allow Screen Time access. Pick Instagram alone, choose when to block and enable blocking. Check the shield, the question or skip, reopening during the access window, and pause. These need a signed device. No live account was registered in the Simulator tests. The automated Claude review loop stays paused.
