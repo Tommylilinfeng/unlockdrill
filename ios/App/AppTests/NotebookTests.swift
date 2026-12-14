@@ -80,7 +80,7 @@ final class StoryCourseTests: XCTestCase {
         let legacy = Entry(subject: .math, ids: ["sat-m-001", "sat-m-002"], picks: ["B", "A"])
         let math = store.lessons(.math)
         XCTAssertTrue(try XCTUnwrap(math.first).isStory)
-        let original = try XCTUnwrap(math.first { $0.id == "sat-m-001+sat-m-002" })
+        let original = try XCTUnwrap(store.originalPairs(.math).first { $0.id == "sat-m-001+sat-m-002" })
         XCTAssertFalse(original.isStory)
         XCTAssertEqual(store.entries(legacy).map(\.id), legacy.ids)
         XCTAssertEqual(store.score(legacy), 1)
@@ -196,5 +196,189 @@ final class StoryCourseTests: XCTestCase {
         run.retry()
         XCTAssertTrue(run.retryPicks.isEmpty)
         XCTAssertEqual(run.index, 0)
+    }
+}
+
+@MainActor
+final class HarborCourseTests: XCTestCase {
+    private lazy var store = TrailStore()
+    // Independently solved in question order. Keep these separate from the content definitions.
+    private let keys = [
+        ["B", "D", "A", "C", "B", "D", "A", "C"],
+        ["6", "4", "AC", "B", "CAB", "B", "B", "9"],
+        ["8", "C", "BD", "C", "CAB", "D", "AC", "15"],
+        ["A", "B", "6", "BC", "C", "5", "BDAC", "6"],
+        ["11", "B", "BAC", "C", "AD", "8", "B", "44"],
+        ["BC", "6", "C", "D", "B", "15", "CAB", "3"],
+        ["D", "B", "9", "AD", "BCA", "A", "AC", "24"]
+    ]
+
+    private func market(_ picks: [String] = []) -> StoryRun {
+        let entry = Entry(subject: .math, ids: HarborLesson.market.ids, picks: picks)
+        return StoryRun(items: store.entries(entry), entry: entry)
+    }
+
+    func testSevenStoriesResolveAllExercisesAndPreserveBankOrder() throws {
+        let stories = store.lessons(.math).filter(\.isStory)
+        XCTAssertEqual(stories.map(\.number), Array(1...7))
+        XCTAssertEqual(stories.flatMap(\.items).count, 56)
+        let bankIDs = [["001"], ["002", "001"], ["003", "004"], ["006", "005"],
+                       ["007", "008"], ["009", "010"], ["011", "012"]]
+        for (i, lesson) in zip(keys.indices, stories) {
+            let story = try XCTUnwrap(lesson.story)
+            XCTAssertEqual(story.chapters.map(\.start), [0, 3, 6])
+            XCTAssertEqual(story.chapters.map(\.steps.count), [3, 3, 3])
+            XCTAssertEqual(lesson.items.map(\.answer), keys[i], story.title)
+            XCTAssertEqual(story.ids.filter { $0.hasPrefix("sat-") }, bankIDs[i].map { "sat-m-" + $0 })
+            XCTAssertEqual(Set(story.ids).count, 8)
+            if story.number > 1 {
+                for mode in [HarborMode.choice, .count, .number, .pair, .order] {
+                    XCTAssertTrue(story.drills.contains { $0.mode == mode }, "\(story.title) missing \(mode)")
+                }
+            }
+            for item in lesson.items {
+                XCTAssertFalse(item.prompt.isEmpty || item.explanation.isEmpty, item.id)
+                XCTAssertEqual(Set(item.choices.map(\.text)).count, item.choices.count, item.id)
+            }
+        }
+    }
+
+    func testEveryDrillCanBeTaughtCheckedOnceAndScored() {
+        for (story, answers) in zip(HarborLesson.all, keys) {
+            let entry = Entry(subject: .math, ids: story.ids)
+            var run = StoryRun(items: store.entries(entry), entry: entry)
+            for (i, key) in answers.enumerated() {
+                XCTAssertEqual(run.index, i)
+                if story.isMarket {
+                    XCTAssertEqual(run.stage, .explore)
+                    run.skip()
+                    run.choose(key)
+                    XCTAssertFalse(run.check())
+                    run.arrive()
+                }
+                if [0, 3, 6].contains(i) {
+                    for step in 0..<3 {
+                        XCTAssertEqual(run.stage, .teach(step))
+                        run.advance()
+                    }
+                }
+                XCTAssertEqual(run.stage, .ask)
+                XCTAssertFalse(run.canCheck)
+                run.choose(key)
+                XCTAssertTrue(run.check(), "\(story.title) question \(i + 1)")
+                XCTAssertFalse(run.check())
+                XCTAssertEqual(run.stage, .feedback)
+                XCTAssertTrue(run.correct)
+                run.advance()
+            }
+            XCTAssertEqual(run.stage, .results)
+            XCTAssertEqual(run.entry.picks, answers)
+            XCTAssertEqual(store.score(run.entry), 8)
+        }
+    }
+
+    func testMarketReopensAtNextStopWithOnlyCheckedAnswers() throws {
+        XCTAssertEqual(MarketStop.all.map(\.target), [
+            "Apples", "Oranges", "Scale", "Jam", "Honey", "Bread", "Receipt", "Register"
+        ])
+        for completed in 0...8 {
+            var run = market(Array(keys[1].prefix(completed)))
+            run.arrive()
+            run.skip()
+            if completed < 8 { run.choose(keys[1][completed]) }
+            let bytes = try JSONEncoder().encode(run.entry)
+            let saved = try JSONDecoder().decode(Entry.self, from: bytes)
+            var resumed = StoryRun(items: store.entries(saved), entry: saved)
+            XCTAssertNil(resumed.selection)
+            XCTAssertEqual(resumed.entry.picks.count, completed)
+            XCTAssertEqual(resumed.entry.id, run.entry.id)
+            if completed == 8 {
+                XCTAssertEqual(resumed.stage, .results)
+            } else {
+                XCTAssertEqual(resumed.stage, .explore)
+                XCTAssertEqual(resumed.index, completed)
+                resumed.arrive()
+                XCTAssertEqual(resumed.stage, [0, 3, 6].contains(completed) ? .teach(0) : .ask)
+            }
+        }
+    }
+
+    func testIncompleteDraftsSurviveHelpButCannotBeCheckedOrRestoredAsAnswers() {
+        for (index, draft) in [(1, "-"), (2, "A"), (4, "CA")] {
+            let saved = Array(keys[1].prefix(index))
+            var run = market(saved)
+            run.arrive()
+            run.choose(draft)
+            run.showExample()
+            run.skip()
+            XCTAssertEqual(run.selection, draft)
+            XCTAssertFalse(run.check())
+            XCTAssertEqual(run.entry.picks, saved)
+            XCTAssertEqual(market(saved + [draft]).stage, .unavailable)
+            run.choose(nil)
+            XCTAssertNil(run.selection)
+            run.choose(keys[1][index])
+            XCTAssertTrue(run.check())
+        }
+    }
+
+    func testInvalidMarketAnswersAreRejectedOnEntryAndOnRestore() {
+        let invalid = [["0", "13"], ["01", "+2", "1.5", "10000000"], ["AA", "CA", "AZ"], ["Z"], ["AAC", "ABZ"]]
+        for (i, drafts) in invalid.enumerated() {
+            let saved = Array(keys[1].prefix(i))
+            var run = market(saved)
+            run.arrive()
+            run.skip()
+            for text in drafts {
+                run.choose(text)
+                XCTAssertNil(run.selection, text)
+                XCTAssertFalse(run.check())
+                XCTAssertEqual(market(saved + [text]).stage, .unavailable, text)
+            }
+        }
+    }
+
+    func testRetryReplaysOnlyMissesAcrossAllFormatsAndKeepsOriginalJournalScore() {
+        let picks = ["5", "3", "AD", "D", "ABC", "B", "B", "9"]
+        var run = market(picks)
+        XCTAssertEqual(run.missed, [0, 1, 2, 3, 4])
+        run.retry()
+        for i in 0..<5 {
+            XCTAssertEqual(run.index, i)
+            XCTAssertEqual(run.stage, .ask)
+            run.choose(keys[1][i])
+            XCTAssertTrue(run.check())
+            XCTAssertTrue(run.correct)
+            run.advance()
+        }
+        XCTAssertEqual(run.stage, .results)
+        XCTAssertEqual(run.retryPicks.count, 5)
+        XCTAssertEqual(run.entry.picks, picks)
+        XCTAssertEqual(store.score(run.entry), 3)
+    }
+}
+
+final class StoryStrideTests: XCTestCase {
+    func testSupportingSoleStaysFixedAsBodyTravelsAndTheOtherLegSwings() {
+        for far in [false, true] {
+            var previous: StoryStride?
+            var highest: CGFloat = 0
+            for i in -100...100 {
+                let distance = CGFloat(i)
+                let foot = StoryStride(distance: distance, far: far)
+                let other = StoryStride(distance: distance, far: !far)
+                XCTAssertTrue(foot.planted || other.planted)
+                XCTAssertGreaterThanOrEqual(foot.lift, 0)
+                if foot.planted {
+                    XCTAssertEqual(foot.lift, 0)
+                    if let previous, previous.planted {
+                        XCTAssertEqual(foot.x + distance, previous.x + distance - 1, accuracy: 0.0001)
+                    }
+                }
+                highest = max(highest, foot.lift)
+                previous = foot
+            }
+            XCTAssertGreaterThan(highest, 13)
+        }
     }
 }

@@ -7,12 +7,13 @@ struct StoryScene: View {
     }
     let chapter: Int
     let beat: Beat
+    var lesson: HarborLesson = .lighthouse
     var paused = false
     var speaking = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
     private var still: Bool { paused || reduceMotion }
-    private var story: StoryChapter { StoryCourse.chapters[chapter] }
+    private var story: StoryChapter { lesson.chapters[chapter] }
 
     var body: some View {
         Image(story.art).resizable().aspectRatio(2, contentMode: .fit)
@@ -21,8 +22,12 @@ struct StoryScene: View {
                     TimelineView(.animation(minimumInterval: 1.0 / 30, paused: still)) { frame in
                         let t = still ? 0 : max(0, frame.date.timeIntervalSince(start))
                         ZStack {
-                            StoryWater(chapter: chapter, lit: beat == .home, time: t)
-                            let friends = StoryCourse.chapters.map(\.speaker).filter { $0 != story.speaker }
+                            if lesson.number == 1 {
+                                StoryWater(chapter: chapter, lit: beat == .home, time: t)
+                            } else {
+                                HarborWeather(lesson: lesson.number, time: t, finished: beat == .home)
+                            }
+                            let friends = ["Pip", "Finch", "Dot"].filter { $0 != story.speaker }
                             actor(friends[0], side: -1, size: box.size, elapsed: t)
                             actor(friends[1], side: 1, size: box.size, elapsed: t)
                             actor(story.speaker, side: 0, size: box.size, elapsed: t)
@@ -44,9 +49,11 @@ struct StoryScene: View {
         let lead = side == 0
         let scale = size.height * (lead ? 0.68 : 0.50)
         let delay = lead ? 0.0 : (side < 0 ? 0.17 : 0.04)
-        let walk = beat == .arrive && !still && !speaking ? max(0, 1 - max(0, t - delay) / 0.95) : 0
+        let progress = min(1, max(0, (t - delay) / 1.26))
+        let walk = beat == .arrive && !still ? 1 - progress * progress * (3 - 2 * progress) : 0
         let direction = side == 1 ? -1.0 : 1.0
-        let x = size.width * (0.48 + Double(side) * 0.266 - direction * walk * (lead ? 0.115 : 0.16))
+        let distance = scale * (lead ? 0.88 : 1.32)
+        let x = size.width * (0.48 + Double(side) * 0.266) - direction * distance * walk
         let y = size.height * (lead ? 0.955 : 0.90)
         let pose: StoryPose
         if walk > 0 { pose = .walking }
@@ -66,7 +73,8 @@ struct StoryScene: View {
             Ellipse().fill(.black.opacity(0.22))
                 .frame(width: scale * 0.63, height: scale * 0.09)
                 .position(x: x, y: y + 1)
-            StoryActor(name: name, pose: pose, time: still ? 0 : t + delay, facingRight: side <= 0)
+            StoryActor(name: name, pose: pose, time: still ? 0 : t + delay, facingRight: side <= 0,
+                       walkDistance: (lead ? 0.88 : 1.32) * (1 - walk))
                 .frame(width: scale, height: scale)
                 .position(x: x, y: y - scale * 0.41)
         }
@@ -220,5 +228,104 @@ struct TeachingDiagram: View {
             }
         }
         .animation(motion ? .easeOut(duration: 0.24) : nil, value: step)
+    }
+}
+
+struct HarborCover: View {
+    let lesson: HarborLesson
+
+    var body: some View {
+        if lesson.isMarket {
+            Color.clear.aspectRatio(1.85, contentMode: .fit)
+                .overlay { MarketScene(index: 0, moment: .cover, paused: false, interact: {}) }
+                .clipShape(RoundedRectangle(cornerRadius: 21)).accessibilityHidden(true)
+        } else {
+            StoryScene(chapter: 0, beat: .cover, lesson: lesson)
+        }
+    }
+}
+
+private struct HarborWeather: View {
+    let lesson: Int
+    let time: Double
+    let finished: Bool
+
+    var body: some View {
+        Canvas { g, size in
+            g.scaleBy(x: size.width / 480, y: size.height / 240)
+            switch lesson {
+            case 3:
+                for i in 0..<5 {
+                    let t = (time * 0.36 + Double(i) * 0.21).truncatingRemainder(dividingBy: 1)
+                    let x = (i.isMultiple(of: 2) ? 65.0 : 417.0) + 10 * sin(time + Double(i))
+                    var steam = Path()
+                    steam.move(to: CGPoint(x: x, y: 126 - t * 65))
+                    steam.addCurve(to: CGPoint(x: x + 4, y: 99 - t * 65),
+                                   control1: CGPoint(x: x - 14, y: 118 - t * 65),
+                                   control2: CGPoint(x: x + 16, y: 109 - t * 65))
+                    g.stroke(steam, with: .color(.white.opacity(0.65 * sin(.pi * t))),
+                             style: StrokeStyle(lineWidth: 4, lineCap: .round))
+                }
+            case 4:
+                var kite = g
+                kite.translateBy(x: 229 + 48 * sin(time * 0.65), y: 69 + 12 * cos(time * 1.4))
+                kite.rotate(by: .degrees(14 + 11 * sin(time)))
+                var string = Path()
+                string.move(to: .zero)
+                string.addCurve(to: CGPoint(x: 30, y: 92), control1: CGPoint(x: -24, y: 46),
+                                control2: CGPoint(x: 31 + 15 * cos(time), y: 59))
+                kite.stroke(string, with: .color(.white.opacity(0.86)), lineWidth: 2)
+                for side in [-1.0, 1.0] {
+                    var diamond = Path()
+                    diamond.addLines([CGPoint(x: 0, y: -17), CGPoint(x: 16 * side, y: 0),
+                                      CGPoint(x: 0, y: 24), CGPoint(x: 0, y: -17)])
+                    kite.fill(diamond, with: .color(side < 0 ? .red : .orange))
+                }
+            case 5:
+                for i in 0..<7 {
+                    let n = Double(i)
+                    let y = 220 - (time * 21 + n * 73).truncatingRemainder(dividingBy: 275)
+                    let x = 28 + n * 68 + sin(n + time) * 8
+                    g.fill(Path(CGRect(x: x, y: y, width: 1, height: 36)), with: .color(.white.opacity(0.85)))
+                    g.fill(Path(ellipseIn: CGRect(x: x - 10, y: y - 24, width: 20, height: 25)),
+                           with: .color([Color.orange, .pink, .teal][i % 3]))
+                    g.fill(Path(ellipseIn: CGRect(x: x - 6, y: y - 20, width: 4, height: 7)), with: .color(.white.opacity(0.7)))
+                }
+            case 6:
+                for i in 0..<4 {
+                    let x = 420 - (time * 23 + Double(i) * 53).truncatingRemainder(dividingBy: 350)
+                    var gull = g
+                    gull.translateBy(x: x, y: 49 + 13 * sin(time + Double(i)))
+                    let wing = -6 + 4 * cos(3 * time + Double(i))
+                    var shape = Path()
+                    shape.addLines([CGPoint(x: -9, y: wing), .zero, CGPoint(x: 9, y: wing)])
+                    gull.stroke(shape, with: .color(.white), lineWidth: 2)
+                }
+            default:
+                for i in 0..<12 {
+                    let n = Double(i), t = (n * 0.27 + time / 9).truncatingRemainder(dividingBy: 1)
+                    let x = 78 + n * 28 + 12 * sin(time + n)
+                    let y = 175 - t * 180
+                    var lamp = g
+                    lamp.opacity = sin(t * .pi)
+                    lamp.fill(Path(roundedRect: CGRect(x: x, y: y, width: 9, height: 12), cornerRadius: 3),
+                              with: .color(.orange))
+                    lamp.fill(Path(ellipseIn: CGRect(x: x + 2, y: y + 5, width: 5, height: 6)), with: .color(.yellow))
+                }
+                if finished {
+                    for i in 0..<3 {
+                        let p = (time * 0.45 + Double(i) * 0.33).truncatingRemainder(dividingBy: 1)
+                        let radius = 48 * (1 - (1 - p) * (1 - p))
+                        for j in 0..<18 {
+                            let a = Double(j) * .pi / 9
+                            let x = 135 + Double(i) * 108 + radius * cos(a)
+                            let y = 40 + radius * sin(a) + 15 * p * p
+                            g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 4, height: 4)),
+                                   with: .color([Color.yellow, .white, .orange][i].opacity(sin(p * .pi))))
+                        }
+                    }
+                }
+            }
+        }
     }
 }

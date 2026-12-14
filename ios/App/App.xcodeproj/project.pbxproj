@@ -9,6 +9,12 @@
 /* Begin PBXBuildFile section */
 		039D7D4455328F117FFA83C7 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1F83268D54D216A8AA21AC /* ShieldActionExtension.swift */; };
 		0C518356AAF0FEB4437B540F /* FieldLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D375D13D42D0D68BA183ED /* FieldLesson.swift */; };
+		3F24BDA9A9494C6FAE5F5343 /* StoryExercises.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CB2F0A8801E4CE28058377A /* StoryExercises.swift */; };
+		75BD53AA67024FE8ABA2B655 /* HarborMarket.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0057A522D3A414285D271D5 /* HarborMarket.swift */; };
+		EEAC0018E5F54B74B7D4AF86 /* MarketScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC9333D0B9D34192B81D2DA9 /* MarketScene.swift */; };
+		42E28036AB5941BCBD2D5215 /* HarborDiagrams.swift in Sources */ = {isa = PBXBuildFile; fileRef = 74A94481F088421BBBCA967F /* HarborDiagrams.swift */; };
+		9F52B38F24CD405797F9E50A /* HarborChapters.swift in Sources */ = {isa = PBXBuildFile; fileRef = E24205C6E33B4071A91F9167 /* HarborChapters.swift */; };
+		684CF32B43DB444EABEB9435 /* HarborLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F03F49423A54F1692A3437B /* HarborLesson.swift */; };
 		772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC151D701E704804AC792018 /* StoryActor.swift */; };
 		CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */; };
 		2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DD9CC6020A490898573B75 /* StoryLesson.swift */; };
@@ -111,6 +117,12 @@
 		3CD139BE4CEDA2FEC8BC7E29 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3F00EE60A673C6F1B6267D93 /* BlockShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockShared.swift; sourceTree = "<group>"; };
 		46D375D13D42D0D68BA183ED /* FieldLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FieldLesson.swift; sourceTree = "<group>"; };
+		1CB2F0A8801E4CE28058377A /* StoryExercises.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryExercises.swift; sourceTree = "<group>"; };
+		F0057A522D3A414285D271D5 /* HarborMarket.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborMarket.swift; sourceTree = "<group>"; };
+		AC9333D0B9D34192B81D2DA9 /* MarketScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = MarketScene.swift; sourceTree = "<group>"; };
+		74A94481F088421BBBCA967F /* HarborDiagrams.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborDiagrams.swift; sourceTree = "<group>"; };
+		E24205C6E33B4071A91F9167 /* HarborChapters.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborChapters.swift; sourceTree = "<group>"; };
+		2F03F49423A54F1692A3437B /* HarborLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = HarborLesson.swift; sourceTree = "<group>"; };
 		EC151D701E704804AC792018 /* StoryActor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryActor.swift; sourceTree = "<group>"; };
 		DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryCourse.swift; sourceTree = "<group>"; };
 		40DD9CC6020A490898573B75 /* StoryLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryLesson.swift; sourceTree = "<group>"; };
@@ -261,6 +273,12 @@
 				A354672BA7963B92A67E543F /* FieldEntry.swift */,
 				645F4E7F09F9663FD25FCDC5 /* FieldHome.swift */,
 				46D375D13D42D0D68BA183ED /* FieldLesson.swift */,
+				1CB2F0A8801E4CE28058377A /* StoryExercises.swift */,
+				F0057A522D3A414285D271D5 /* HarborMarket.swift */,
+				AC9333D0B9D34192B81D2DA9 /* MarketScene.swift */,
+				74A94481F088421BBBCA967F /* HarborDiagrams.swift */,
+				E24205C6E33B4071A91F9167 /* HarborChapters.swift */,
+				2F03F49423A54F1692A3437B /* HarborLesson.swift */,
 				EC151D701E704804AC792018 /* StoryActor.swift */,
 				DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */,
 				40DD9CC6020A490898573B75 /* StoryLesson.swift */,
@@ -583,6 +601,12 @@
 				EB559B18D8CBEECA2C46CC16 /* FieldEntry.swift in Sources */,
 				E77B70DB27439D38A3A6262E /* FieldHome.swift in Sources */,
 				0C518356AAF0FEB4437B540F /* FieldLesson.swift in Sources */,
+				3F24BDA9A9494C6FAE5F5343 /* StoryExercises.swift in Sources */,
+				75BD53AA67024FE8ABA2B655 /* HarborMarket.swift in Sources */,
+				EEAC0018E5F54B74B7D4AF86 /* MarketScene.swift in Sources */,
+				42E28036AB5941BCBD2D5215 /* HarborDiagrams.swift in Sources */,
+				9F52B38F24CD405797F9E50A /* HarborChapters.swift in Sources */,
+				684CF32B43DB444EABEB9435 /* HarborLesson.swift in Sources */,
 				772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */,
 				CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */,
 				2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */,

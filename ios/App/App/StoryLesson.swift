@@ -5,6 +5,7 @@ struct StoryLesson: View {
     @ObservedObject var store: TrailStore
     let close: () -> Void
     @State private var run: StoryRun
+    @State private var activeLine = 0
     @State private var paused = false
     @StateObject private var voice = StoryVoice()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -17,13 +18,14 @@ struct StoryLesson: View {
         _run = State(initialValue: StoryRun(items: store.entries(visit.entry), entry: visit.entry))
     }
 
-    private var chapter: StoryChapter { StoryCourse.chapters[run.chapter] }
+    private var chapter: StoryChapter { run.lesson.chapters[run.chapter] }
     private var item: Item { run.items[run.index] }
     private var results: Bool { run.stage == .results }
     private var motion: Bool { !reduceMotion && !paused }
 
     private var beat: StoryScene.Beat {
         switch run.stage {
+        case .explore: return .cover
         case .teach(let step): return step == 0 ? .arrive : .teach(step)
         case .ask: return .question(run.index)
         case .feedback: return run.correct ? .right : .rethink
@@ -33,43 +35,51 @@ struct StoryLesson: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            topBar
-            if run.stage == .unavailable {
-                Text("This lesson couldn’t open. Return to your trail and try again later.").padding()
-                Spacer()
-            } else {
-                ScrollViewReader { reader in
-                    ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
-                            StoryScene(chapter: results ? StoryCourse.chapters.count - 1 : run.chapter,
-                                       beat: beat, paused: paused, speaking: voice.playing)
-                                .id("scene")
-                            Group {
-                                switch run.stage {
-                                case .teach(let step): example(step)
-                                case .ask: question
-                                case .feedback: feedback
-                                case .results: summary
-                                case .unavailable: EmptyView()
+        GeometryReader { viewport in
+            let compact = viewport.size.height < 720
+            VStack(spacing: 0) {
+                topBar
+                if run.stage == .unavailable {
+                    Text("This lesson couldn’t open. Return to your trail and try again later.").padding()
+                    Spacer()
+                } else {
+                    ScrollViewReader { reader in
+                        ScrollView {
+                            VStack(alignment: .leading, spacing: compact ? 10 : 16) {
+                                scene(compact: compact).id("scene")
+                                Group {
+                                    switch run.stage {
+                                    case .explore: conversation
+                                    case .teach(let step): example(step, compact: compact)
+                                    case .ask: question
+                                    case .feedback: feedback
+                                    case .results: summary
+                                    case .unavailable: EmptyView()
+                                    }
                                 }
+                                .fixedSize(horizontal: false, vertical: true)
                             }
-                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 20).padding(.bottom, 16)
+                            .frame(maxWidth: 560)
                         }
-                        .padding(.horizontal, 20).padding(.bottom, 16)
-                        .frame(maxWidth: 560)
-                    }
-                    .onChange(of: run.stage) { stage in
-                        reader.scrollTo("scene", anchor: .top)
-                        headingFocused = true
-                        if stage == .feedback {
-                            UIAccessibility.post(notification: .announcement,
-                                                 argument: run.correct ? "Correct" : "Let’s work it out")
+                        .onChange(of: run.stage) { stage in
+                            voice.stop()
+                            if case .teach(let step) = stage, step > 0, !type.isAccessibilitySize {
+                                // On short screens reveal the new calculation and its explanation together.
+                                reader.scrollTo("worked", anchor: .bottom)
+                            } else {
+                                reader.scrollTo("scene", anchor: .top)
+                            }
+                            headingFocused = true
+                            if stage == .feedback {
+                                UIAccessibility.post(notification: .announcement,
+                                                     argument: run.correct ? "Correct" : "Let’s work it out")
+                            }
                         }
                     }
                 }
+                footer(compact: compact).padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: 560)
             }
-            footer.padding(.horizontal, 20).padding(.vertical, 10).frame(maxWidth: 560)
         }.background(Color.white).foregroundStyle(Color.ink)
             .preferredColorScheme(.light).tint(.fern)
             .onDisappear { voice.stop() }
@@ -87,7 +97,7 @@ struct StoryLesson: View {
             } else {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text(run.retrying ? "Mistake review" : "Math · Lesson 1")
+                        Text(run.retrying ? "Mistake review" : "Math · Lesson \(run.lesson.number)")
                         Spacer()
                         Text("\(run.index + 1) of \(run.items.count)").monospacedDigit()
                     }.font(.system(.subheadline, design: .rounded).bold())
@@ -104,25 +114,25 @@ struct StoryLesson: View {
         }.foregroundStyle(Color.pine).padding(.horizontal, 10).padding(.bottom, 10)
     }
 
-    private func example(_ index: Int) -> some View {
+    private func example(_ index: Int, compact: Bool) -> some View {
         let step = chapter.steps[index]
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: compact ? 8 : 14) {
             HStack(spacing: 8) {
                 Label(chapter.setting, systemImage: "mappin.and.ellipse")
                     .font(.system(.subheadline, design: .rounded).bold())
                 Spacer()
-                Text("Part \(run.chapter + 1) of \(StoryCourse.chapters.count)").font(.subheadline.weight(.semibold))
+                Text("Part \(run.chapter + 1) of \(run.lesson.chapters.count)").font(.subheadline.weight(.semibold))
             }.foregroundStyle(Color.fern)
             title(chapter.skill)
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text(chapter.speaker).font(.system(.headline, design: .rounded).weight(.heavy)).foregroundStyle(Color.pine)
+                    Text(currentSpeaker).font(.system(.headline, design: .rounded).weight(.heavy)).foregroundStyle(Color.pine)
                     Spacer()
-                    Button { voice.toggle(step.line, chapter: run.chapter) } label: {
+                    Button { voice.toggle(step.line, as: currentSpeaker) } label: {
                         Image(systemName: voice.playing ? "stop.circle.fill" : "speaker.wave.2.fill")
                             .font(.headline).foregroundStyle(Color.pine).frame(width: 48, height: 44)
                     }
-                    .accessibilityLabel(voice.playing ? "Stop reading" : "Hear \(chapter.speaker)")
+                    .accessibilityLabel(voice.playing ? "Stop reading" : "Hear \(currentSpeaker)")
                     .accessibilityIdentifier("story.speak")
                 }
                 Text(step.line).font(.system(.body, design: .rounded).weight(.semibold)).lineSpacing(2)
@@ -139,14 +149,20 @@ struct StoryLesson: View {
                     }.accessibilityElement().accessibilityLabel("Step \(index + 1) of \(chapter.steps.count)")
                 }.foregroundStyle(Color.pine)
                 VStack(spacing: 9) {
-                    TeachingDiagram(chapter: run.chapter, step: index, motion: motion)
+                    if run.lesson.isMarket {
+                        marketDiagram(index)
+                    } else if run.lesson.number == 1 {
+                        TeachingDiagram(chapter: run.chapter, step: index, motion: motion)
+                    } else {
+                        HarborDiagram(lesson: run.lesson.number, chapter: run.chapter, step: index, motion: motion)
+                    }
                     Text(step.math).font(.system(.title2, design: .rounded).weight(.heavy))
                         .multilineTextAlignment(.center)
                 }
                 .frame(maxWidth: .infinity).padding(.vertical, 13).padding(.horizontal, 12)
                 .background(Color.sand, in: RoundedRectangle(cornerRadius: 15))
                 Text(step.note).font(.body).lineSpacing(2)
-            }.padding(.top, 3)
+            }.padding(.top, 3).id("worked")
         }
     }
 
@@ -157,28 +173,39 @@ struct StoryLesson: View {
 
     private var question: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(run.retrying ? "Try again · \(item.topic)" : "\(chapter.speaker) · \(item.topic)",
+            Label(run.retrying ? "Try again · \(item.topic)" : "\(currentSpeaker) · \(item.topic)",
                   systemImage: run.retrying ? "arrow.counterclockwise" : "bubble.left.fill")
                 .font(.system(.subheadline, design: .rounded).bold()).foregroundStyle(Color.fern)
+            if run.lesson.isMarket, run.index == 3 || run.index == 5 {
+                Text(run.index == 3 ? "Jam chart · (jars, dollars)" : "Bread ticket · 3 loaves + $4 tin")
+                    .font(.subheadline.bold()).foregroundStyle(Color.quietInk)
+            }
             Text(item.prompt).font(.system(.title3, design: .rounded).weight(.bold)).lineSpacing(2)
                 .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
                 .accessibilityIdentifier("story.q\(run.index + 1)")
             if run.retrying {
-                Text("First answer · \(item.text(for: run.entry.picks[run.index]))")
+                Text("First answer · \(run.mode.display(run.entry.picks[run.index], for: item))")
                     .font(.subheadline.bold()).foregroundStyle(Color.quietInk)
             }
-            if let equation = StoryCourse.substitution(for: item.id) {
+            if run.lesson.isMarket && (run.index == 3 || run.index == 5 || run.index == 6) && !type.isAccessibilitySize {
+                marketEvidence
+            }
+            if !run.lesson.isMarket, let equation = StoryCourse.substitution(for: item.id) {
                 substitution(equation.left, equation.right)
             }
-            // Keep every answer in the accessibility tree even when only one row fits.
-            let columns = type >= .xxLarge ? 1 : 2
-            Grid(horizontalSpacing: 12, verticalSpacing: 13) {
-                ForEach(Array(stride(from: 0, to: item.choices.count, by: columns)), id: \.self) { start in
-                    GridRow {
-                        ForEach(item.choices.dropFirst(start).prefix(columns)) { choice in tile(choice) }
+            if run.mode == .choice {
+                // Keep every answer in the accessibility tree even when only one row fits.
+                let columns = type >= .xxLarge ? 1 : 2
+                Grid(horizontalSpacing: 12, verticalSpacing: 13) {
+                    ForEach(Array(stride(from: 0, to: item.choices.count, by: columns)), id: \.self) { start in
+                        GridRow {
+                            ForEach(item.choices.dropFirst(start).prefix(columns)) { choice in tile(choice) }
+                        }
                     }
-                }
-            }.padding(.top, 4)
+                }.padding(.top, 4)
+            } else {
+                StoryExercises(mode: run.mode, item: item, selection: run.selection, paused: paused) { run.choose($0) }
+            }
             Button {
                 run.showExample()
             } label: {
@@ -243,10 +270,14 @@ struct StoryLesson: View {
                     .foregroundStyle(run.correct ? Color.pine : Trail.math.tint)
                     .accessibilityAddTraits(.isHeader)
                 if !run.correct, let key = run.selection {
-                    Text("Your answer · \(item.text(for: key))").foregroundStyle(Color.alert)
+                    Text("Your answer · \(run.mode.display(key, for: item))").foregroundStyle(Color.alert)
                 }
-                Text("Answer · \(item.text(for: item.answer))").font(.headline.bold())
+                Text("Answer · \(run.mode.display(item.answer, for: item))").font(.headline.bold())
                 Text(item.explanation).lineSpacing(3)
+                if run.lesson.isMarket {
+                    Divider()
+                    Text("Pip · " + station.takeaway).font(.system(.body, design: .rounded).bold())
+                }
             }.padding(18).frame(maxWidth: .infinity, alignment: .leading)
                 .background(run.correct ? Color.mintPaper : .sand, in: RoundedRectangle(cornerRadius: 22))
         }
@@ -254,18 +285,18 @@ struct StoryLesson: View {
 
     private var summary: some View {
         VStack(alignment: .leading, spacing: 16) {
-            title("The ferry made it home!")
-            Text("You used equations to pack supplies, climb the trail and light the beacon.").lineSpacing(2)
+            title(run.lesson.ending)
+            Text(run.lesson.payoff).lineSpacing(2)
             VStack(alignment: .leading, spacing: 14) {
                 Text("\(run.items.count - run.missed.count) of \(run.items.count) correct")
                     .font(.system(.title2, design: .rounded).weight(.heavy)).accessibilityIdentifier("story.score")
-                ForEach(StoryCourse.chapters.indices, id: \.self) { n in
-                    let group = run.items.indices.filter { StoryCourse.chapterIndex(for: $0) == n }
+                ForEach(run.lesson.chapters.indices, id: \.self) { n in
+                    let group = run.items.indices.filter { run.lesson.chapter(at: $0) == n }
                     let correct = group.filter { !run.missed.contains($0) }.count
                     HStack {
                         Image(systemName: group.count == correct ? "checkmark.circle.fill" : "book.fill")
                             .foregroundStyle(Color.fern).accessibilityHidden(true)
-                        Text(StoryCourse.chapters[n].skill)
+                        Text(run.lesson.chapters[n].skill)
                         Spacer()
                         Text("\(correct)/\(group.count)").bold()
                     }
@@ -276,23 +307,28 @@ struct StoryLesson: View {
                 Text("Retry · \(solved) of \(run.retryPicks.count) correct. Your first score stays in the journal.")
                     .font(.subheadline.weight(.semibold)).foregroundStyle(Color.pine)
             } else if let first = run.missed.first {
-                Text("Review \(run.items[first].topic.lowercased()) with \(StoryCourse.chapters[StoryCourse.chapterIndex(for: first)].speaker).")
+                Text("Review \(run.items[first].topic.lowercased()) with \(run.lesson.chapters[run.lesson.chapter(at: first)].speaker).")
                     .foregroundStyle(Color.quietInk)
             }
         }
     }
 
-    @ViewBuilder private var footer: some View {
+    @ViewBuilder private func footer(compact: Bool) -> some View {
         switch run.stage {
+        case .explore:
+            Button("Go to " + station.target.lowercased()) { run.arrive() }
+                .buttonStyle(ChunkyButtonStyle()).accessibilityIdentifier("market.go").keyboardShortcut(.defaultAction)
         case .teach(let step):
-            VStack(spacing: 4) {
-                Button("Skip to practice") { voice.stop(); run.skip() }
+            let row = compact && type < .xxLarge
+            let layout = row ? AnyLayout(HStackLayout(spacing: 14)) : AnyLayout(VStackLayout(spacing: 4))
+            layout {
+                Button(row ? "Skip example" : "Skip to practice") { voice.stop(); run.skip() }
                     .font(.subheadline.bold()).frame(minHeight: 44).accessibilityIdentifier("story.skip")
                 next(step == 0 ? "Show me how" : step + 1 == chapter.steps.count ? "Try it" : "Next step")
             }
         case .ask:
             Button("Check answer", action: check)
-                .buttonStyle(ChunkyButtonStyle()).disabled(run.selection == nil).accessibilityIdentifier("story.check")
+                .buttonStyle(ChunkyButtonStyle()).disabled(!run.canCheck).accessibilityIdentifier("story.check")
                 .keyboardShortcut(.defaultAction)
         case .feedback:
             next((run.retrying ? run.missed.last == run.index : run.finished) ? "See results" : "Continue")
@@ -302,11 +338,24 @@ struct StoryLesson: View {
                     Button("Review mistakes") { run.retry() }
                         .buttonStyle(ChunkyButtonStyle()).accessibilityIdentifier("story.retry")
                 }
-                Button("Back to trail", action: exit).buttonStyle(ChunkyButtonStyle(prominent: run.missed.isEmpty))
+                if let next = nextLesson {
+                    Button("Next · " + next.title) {
+                        let entry = store.pickUp(next)
+                        run = StoryRun(items: store.entries(entry), entry: entry)
+                    }
+                    .buttonStyle(ChunkyButtonStyle(prominent: run.missed.isEmpty))
+                    .accessibilityIdentifier("story.continue")
+                } else {
+                    Button("Back to trail", action: exit).buttonStyle(ChunkyButtonStyle(prominent: run.missed.isEmpty))
+                }
             }
         case .unavailable:
             Button("Back to trail", action: exit).buttonStyle(ChunkyButtonStyle())
         }
+    }
+
+    private var nextLesson: TrailLesson? {
+        store.lessons(.math).first { $0.number == run.lesson.number + 1 && $0.isStory }
     }
 
     private func next(_ label: String) -> some View {
@@ -335,6 +384,8 @@ struct StoryLesson: View {
 /// On-demand system speech. The written example is always available.
 private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerDelegate {
     @Published private(set) var playing = false
+    @Published private(set) var speaker: String?
+    private var followUp: (String, String)?
     private let speech = AVSpeechSynthesizer()
     private var current: AVSpeechUtterance?
 
@@ -343,25 +394,40 @@ private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerD
         speech.delegate = self
     }
 
-    func toggle(_ line: String, chapter: Int) {
+    func toggle(_ line: String, as speaker: String) {
         if playing { stop(); return }
+        self.speaker = speaker
         let text = AVSpeechUtterance(string: line)
         text.voice = AVSpeechSynthesisVoice(language: "en-US")
-        text.pitchMultiplier = [1.02, 1.15, 0.94][chapter]
+        text.pitchMultiplier = speaker == "Pip" ? 1.02 : speaker == "Finch" ? 1.15 : 0.94
         text.rate = 0.46
         current = text
         playing = true
         speech.speak(text)
     }
 
+    func converse(_ question: String, _ first: String, _ reply: String, _ second: String) {
+        followUp = (reply, second)
+        toggle(question, as: first)
+    }
+
     func stop() {
         current = nil
+        speaker = nil
+        followUp = nil
         speech.stopSpeaking(at: .immediate)
         playing = false
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        if utterance === current { playing = false; current = nil }
+        guard utterance === current else { return }
+        playing = false
+        current = nil
+        speaker = nil
+        if let (line, name) = followUp {
+            followUp = nil
+            toggle(line, as: name)
+        }
     }
 }
 
@@ -369,24 +435,224 @@ private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerD
 /// An isolated launch for simulator QA. No login, connected account or Screen Time controls.
 struct MathStoryPreview: View {
     @ObservedObject var store: TrailStore
-    @State private var open = true
+    @State private var open: Int? = {
+        let args = ProcessInfo.processInfo.arguments
+        if let marker = args.firstIndex(of: "-lesson"), args.indices.contains(marker + 1) {
+            return Int(args[marker + 1])
+        }
+        return 1
+    }()
     var body: some View {
-        if let lesson = store.lessons(.math).first(where: \.isStory) {
-            if open {
-                StoryLesson(store: store, visit: LessonVisit(entry: store.pickUp(lesson), reviewing: false)) {
-                    open = false
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 16) {
-                    StoryScene(chapter: 0, beat: .cover)
-                    Text("Math · Lesson 1").font(.headline).foregroundStyle(Color.fern)
-                    FieldTitle(text: lesson.title)
-                    Text("Learn to solve linear equations in three parts with eight practice questions.")
-                    Button(store.book.checkpoint[lesson.id] == nil ? "Start lesson" : "Resume lesson") { open = true }
-                        .buttonStyle(ChunkyButtonStyle()).accessibilityIdentifier("story.start")
-                }.padding(22).preferredColorScheme(.light)
+        let lessons = store.lessons(.math).filter(\.isStory)
+        if let open, let lesson = lessons.first(where: { $0.number == open }) {
+            StoryLesson(store: store, visit: LessonVisit(entry: store.pickUp(lesson), reviewing: false)) {
+                self.open = nil
             }
-        } else { Text("Couldn’t load the bundled Math lesson.") }
+        } else {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("FIELD NOTES CLUB    /    MATH").font(.footnote.bold()).foregroundStyle(Color.fern)
+                    FieldTitle(text: "The lantern festival")
+                    Text("Seven lessons along the harbor").foregroundStyle(Color.quietInk)
+                    ForEach(lessons) { stop in
+                        if let lesson = stop.story {
+                            Button { open = stop.number } label: {
+                                HStack(spacing: 14) {
+                                    HarborCover(lesson: lesson).frame(width: 112)
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text("Lesson \(lesson.number)").font(.caption.bold()).foregroundStyle(Color.fern)
+                                        Text(lesson.title).font(.system(.headline, design: .rounded).bold())
+                                        Text(store.book.checkpoint[stop.id] != nil ? "Resume" : store.completed(stop) ? "Play again" : "Start")
+                                            .font(.subheadline).foregroundStyle(Color.quietInk)
+                                    }
+                                    Spacer()
+                                    Image(systemName: "chevron.right").font(.caption.bold())
+                                }.padding(10).background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 19))
+                            }.buttonStyle(TrailPress()).accessibilityIdentifier("story.start.\(lesson.number)")
+                        }
+                    }
+                }.padding(20)
+            }.foregroundStyle(Color.ink).preferredColorScheme(.light)
+        }
     }
 }
 #endif
+
+private extension StoryLesson {
+    var station: MarketStop { MarketStop.all[run.index] }
+    var friend: String { run.index < 6 ? "Finch" : "Dot" }
+
+    func turn(_ number: Int) -> String {
+        (station.pipFirst == (number == 0)) ? "Pip" : friend
+    }
+
+    var currentSpeaker: String {
+        guard run.lesson.isMarket else { return chapter.speaker }
+        switch run.stage {
+        case .teach(let step):
+            if step == 1 { return chapter.speaker == "Pip" ? friend : "Pip" }
+            return chapter.speaker
+        case .explore: return turn(activeLine)
+        case .feedback: return "Pip"
+        case .ask: return chapter.speaker
+        default: return friend
+        }
+    }
+
+    var moment: MarketMoment {
+        switch run.stage {
+        case .explore: return .explore
+        case .teach(let step): return step == 1 ? .point : .talk
+        case .ask: return .point
+        case .feedback: return run.correct ? .cheer : .think
+        case .results: return .complete
+        case .unavailable: return .cover
+        }
+    }
+
+    @ViewBuilder func scene(compact: Bool) -> some View {
+        if run.lesson.isMarket {
+            let exploring = run.stage == .explore
+            Color.clear
+                .aspectRatio(exploring ? (compact ? 1.58 : 1.12) : 1.85, contentMode: .fit)
+                .overlay {
+                    MarketScene(index: results ? run.items.count - 1 : run.index,
+                                moment: moment, paused: paused, interact: { run.arrive() },
+                                speaker: voice.speaker ?? (activeLine < 2 ? currentSpeaker : nil))
+                }
+                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                .animation(motion ? .easeInOut(duration: 0.24) : nil, value: exploring)
+                .task(id: run.stage) {
+                    activeLine = 0
+                    guard motion else { return }
+                    do {
+                        if exploring {
+                            try await Task.sleep(nanoseconds: 2_000_000_000)
+                            withAnimation(.easeInOut(duration: 0.2)) { activeLine = 1 }
+                        }
+                        try await Task.sleep(nanoseconds: 2_600_000_000)
+                        activeLine = 2
+                    } catch { return }
+                }
+        } else {
+            StoryScene(chapter: results ? run.lesson.chapters.count - 1 : run.chapter,
+                       beat: beat, lesson: run.lesson, paused: paused, speaking: voice.playing)
+        }
+    }
+
+    var conversation: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text(run.lesson.title).font(.system(.title2, design: .rounded).weight(.heavy))
+                    .accessibilityAddTraits(.isHeader).accessibilityFocused($headingFocused)
+                Spacer()
+                Button {
+                    if voice.playing { voice.stop() }
+                    else { voice.converse(station.opener, turn(0), station.reply, turn(1)) }
+                } label: {
+                    Label(voice.playing ? "Stop" : "Listen", systemImage: voice.playing ? "stop.circle.fill" : "speaker.wave.2.fill")
+                        .font(.subheadline.bold()).frame(minHeight: 44)
+                }.accessibilityIdentifier("market.listen")
+            }
+            ForEach(0..<2, id: \.self) { line in
+                let name = turn(line)
+                let left = name == "Pip"
+                let text = line == 0 ? station.opener : station.reply
+                HStack(alignment: .bottom, spacing: 8) {
+                    if left { portrait(name) }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(name).font(.system(.subheadline, design: .rounded).weight(.heavy))
+                            .foregroundStyle(left ? Color.pine : Trail.math.tint)
+                        Text(text).font(.system(.body, design: .rounded).weight(.medium))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 10).padding(.horizontal, 14)
+                    .background(left ? Color.mintPaper : .sand, in: RoundedRectangle(cornerRadius: 19))
+                    .overlay {
+                        if (voice.speaker == name || (!voice.playing && activeLine == line)) && motion {
+                            RoundedRectangle(cornerRadius: 19).strokeBorder(left ? Color.fern : Trail.math.tint,
+                                                                            lineWidth: 1.5)
+                        }
+                    }
+                    if !left { portrait(name) }
+                }.accessibilityElement(children: .combine)
+            }
+        }
+    }
+
+    func portrait(_ name: String) -> some View {
+        Image(name).resizable().scaledToFit().frame(width: 48, height: 54).accessibilityHidden(true)
+    }
+
+    var marketEvidence: some View {
+        Group {
+            if run.index == 3 {
+                Canvas { g, size in
+                    let x = size.width * 0.22, w = size.width * 0.56
+                    for i in 0...4 {
+                        let a = x + CGFloat(i) * w / 4
+                        g.fill(Path(CGRect(x: a, y: 6, width: 1, height: 52)), with: .color(.line))
+                    }
+                    for i in 0...5 {
+                        let b = 8 + CGFloat(i) * 10
+                        g.fill(Path(CGRect(x: x, y: b, width: w, height: 1)), with: .color(.line))
+                    }
+                    let a = CGPoint(x: x, y: 48), b = CGPoint(x: x + w, y: 8)
+                    var path = Path()
+                    path.move(to: a)
+                    path.addLine(to: b)
+                    g.stroke(path, with: .color(.fern), lineWidth: 3)
+                    for p in [a, b] {
+                        g.fill(Path(ellipseIn: CGRect(x: p.x - 5, y: p.y - 5, width: 10, height: 10)),
+                               with: .color(.pine))
+                    }
+                    g.draw(Text("(0, 2)").font(.footnote.bold()), at: CGPoint(x: a.x - 10, y: 47), anchor: .trailing)
+                    g.draw(Text("(4, 10)").font(.footnote.bold()), at: CGPoint(x: b.x + 10, y: 11), anchor: .leading)
+                }.frame(height: 62)
+            } else if run.index == 5 {
+                HStack(spacing: 6) {
+                    ForEach(0..<3, id: \.self) { _ in
+                        Image("MarketItem6").resizable().scaledToFit().frame(width: 36, height: 36)
+                    }
+                    Text("+ $4 = $19").font(.system(.headline, design: .rounded).bold())
+                }
+            } else {
+                HStack(spacing: 3) {
+                    ForEach([1, 2, 4, 5, 6], id: \.self) { n in
+                        VStack(spacing: 2) {
+                            Image("MarketItem\(n)").resizable().scaledToFit().frame(width: 32, height: 32)
+                            Text([1: "6 × $1", 2: "$4", 4: "$2", 5: "$4", 6: "$5"][n] ?? "")
+                                .font(.system(.footnote, design: .rounded).bold())
+                        }.frame(maxWidth: .infinity)
+                    }
+                }
+            }
+        }
+        .frame(maxWidth: .infinity).padding(9)
+        .background(Color.sand, in: RoundedRectangle(cornerRadius: 17))
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder func marketDiagram(_ step: Int) -> some View {
+        HStack(spacing: 5) {
+            if run.chapter == 0 {
+                ForEach(0..<7, id: \.self) { i in
+                    Image(systemName: i < 2 || step == 2 ? "leaf.fill" : "leaf")
+                        .foregroundStyle(Color.fern).opacity(i < 2 && step == 1 ? 0.32 : 1)
+                        .font(.system(size: 20))
+                }
+            } else if run.chapter == 1 {
+                ForEach(0..<5, id: \.self) { i in
+                    Image("MarketItem4").resizable().scaledToFit().frame(width: 32, height: 32)
+                        .opacity(i < 2 && step > 0 ? 0.24 : 1)
+                }
+            } else {
+                Image("MarketItem6").resizable().frame(width: 30, height: 30)
+                Image("MarketItem6").resizable().frame(width: 30, height: 30)
+                Text("+").bold()
+                Image("MarketItem2").resizable().frame(width: 30, height: 30)
+            }
+        }.accessibilityHidden(true)
+    }
+}

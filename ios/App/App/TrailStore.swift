@@ -26,7 +26,7 @@ struct TrailLesson: Identifiable {
     let items: [Item]
     var id: String { items.map(\.id).joined(separator: "+") }
     var title: String {
-        if isStory { return StoryCourse.title }
+        if let story { return story.title }
         if subject == .reading && number == 2 { return "Sentence mechanics" }
         return items.first?.topic ?? subject.rawValue
     }
@@ -90,21 +90,29 @@ final class TrailStore: ObservableObject {
 
     private func resolve(_ ids: [String]) -> [Item] {
         ids.compactMap { id in
-            bank.first { $0.id == id } ?? StoryCourse.questions.first { $0.id == id }
+            bank.first { $0.id == id } ?? HarborLesson.customItems[id]
         }
     }
 
     func lessons(_ subject: Trail) -> [TrailLesson] {
+        guard subject == .math else { return originalPairs(subject) }
+        let course = HarborLesson.all.compactMap { lesson -> TrailLesson? in
+            let items = resolve(lesson.ids)
+            guard items.count == lesson.ids.count else { return nil }
+            return TrailLesson(subject: .math, number: lesson.number, items: items)
+        }
+        // Keep a former two-question lesson visible until its existing attempt finishes.
+        let saved = originalPairs(.math).filter { book.checkpoint[$0.id] != nil }
+        return course + saved.enumerated().map { i, pair in
+            TrailLesson(subject: .math, number: HarborLesson.all.count + i + 1, items: pair.items)
+        }
+    }
+
+    func originalPairs(_ subject: Trail) -> [TrailLesson] {
         let first = ["sat-rw-003", "sat-rw-004"]
         let items = bank.filter { $0.section == subject.rawValue }
         let ordered = items.filter { first.contains($0.id) } + items.filter { !first.contains($0.id) }
         var result: [TrailLesson] = []
-        if subject == .math {
-            let story = resolve(StoryCourse.ids)
-            if story.count == StoryCourse.ids.count {
-                result.append(TrailLesson(subject: .math, number: 1, items: story))
-            }
-        }
         for i in stride(from: 0, to: ordered.count, by: 2) {
             result.append(TrailLesson(subject: subject, number: result.count + 1,
                                       items: Array(ordered[i..<min(i + 2, ordered.count)])))
@@ -184,7 +192,7 @@ final class TrailStore: ObservableObject {
             }
             if let saved = row["checkpoint"] as? [String: Any],
                let ids = saved["ids"] as? [String], let picks = saved["picks"] as? [String],
-               let lesson = lessons(subject).first(where: { $0.items.map(\.id) == ids }),
+               let lesson = originalPairs(subject).first(where: { $0.items.map(\.id) == ids }),
                updated.checkpoint[lesson.id] == nil, picks.count < ids.count, zip(lesson.items, picks).allSatisfy({ item, pick in item.choices.contains { $0.key == pick } }) {
                 updated.checkpoint[lesson.id] = Entry(subject: subject, ids: ids, picks: picks)
             }

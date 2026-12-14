@@ -44,9 +44,6 @@ enum StoryCourse {
                   "4m = 12 → m = 3", "20 − 8 = 12 and 12 ÷ 4 = 3. Check with 8 + 4 × 3 = 20. Now for the main lamp!")
         ])
     ]
-    static func chapterIndex(for index: Int) -> Int {
-        chapters.lastIndex { $0.start <= index } ?? 0
-    }
 
     // The fifth question is the original SAT bank checkpoint. Keep its ID, answer and explanation.
     static let checkpoint = "sat-m-001"
@@ -96,14 +93,11 @@ enum StoryCourse {
     }
 }
 
-extension TrailLesson {
-    var isStory: Bool { items.map(\.id) == StoryCourse.ids }
-}
-
 /// Navigation and scoring are independent of the animation clock. A retry never edits an Entry.
 struct StoryRun {
-    enum Stage: Equatable { case teach(Int), ask, feedback, results, unavailable }
+    enum Stage: Equatable { case explore, teach(Int), ask, feedback, results, unavailable }
     let items: [Item]
+    let lesson: HarborLesson
     private(set) var entry: Entry
     private(set) var index: Int
     private(set) var stage: Stage
@@ -113,23 +107,41 @@ struct StoryRun {
 
     init(items: [Item], entry: Entry) {
         self.items = items
+        let match = HarborLesson.matching(entry.ids)
+        lesson = match ?? .lighthouse
         self.entry = entry
         index = min(entry.picks.count, max(0, items.count - 1))
         stage = .unavailable
-        guard entry.ids == StoryCourse.ids, entry.subject == .math, items.map(\.id) == entry.ids,
-              items.allSatisfy({ item in item.choices.contains { $0.key == item.answer } }),
-              entry.picks.count <= items.count,
-              zip(items, entry.picks).allSatisfy({ item, key in item.choices.contains { $0.key == key } })
-        else { return }
+        guard let match, entry.subject == .math, items.map(\.id) == entry.ids,
+              entry.picks.count <= items.count else { return }
+        for i in items.indices {
+            let mode = match.drills[i].mode
+            guard mode.accepts(items[i].answer, for: items[i], complete: true) else { return }
+            if i < entry.picks.count && !mode.accepts(entry.picks[i], for: items[i], complete: true) { return }
+        }
         stage = finished ? .results : initialStage
     }
 
-    var chapter: Int { StoryCourse.chapterIndex(for: index) }
+    var mode: HarborMode { lesson.drills[index].mode }
+    var canCheck: Bool {
+        guard stage == .ask, let selection else { return false }
+        return mode.accepts(selection, for: items[index], complete: true)
+    }
+    var chapter: Int { lesson.chapter(at: index) }
     var finished: Bool { entry.picks.count == items.count }
     var missed: [Int] { entry.picks.indices.filter { items[$0].answer != entry.picks[$0] } }
     var correct: Bool { selection == items[index].answer }
     private var initialStage: Stage {
-        StoryCourse.chapters[chapter].start == index ? .teach(0) : .ask
+        lesson.isMarket ? .explore : afterArrival
+    }
+
+    private var afterArrival: Stage {
+        lesson.chapters[chapter].start == index ? .teach(0) : .ask
+    }
+
+    mutating func arrive() {
+        guard stage == .explore else { return }
+        stage = afterArrival
     }
 
     mutating func showExample() {
@@ -142,14 +154,15 @@ struct StoryRun {
         stage = .ask
     }
 
-    mutating func choose(_ key: String) {
-        guard stage == .ask, items[index].choices.contains(where: { $0.key == key }) else { return }
+    mutating func choose(_ key: String?) {
+        guard stage == .ask else { return }
+        if let key, !mode.accepts(key, for: items[index], complete: false) { return }
         selection = key
     }
 
     @discardableResult
     mutating func check() -> Bool {
-        guard stage == .ask, let selection else { return false }
+        guard canCheck, let selection else { return false }
         if retrying { retryPicks[index] = selection }
         else { entry.picks.append(selection) }
         stage = .feedback
@@ -159,7 +172,7 @@ struct StoryRun {
     mutating func advance() {
         switch stage {
         case .teach(let step):
-            stage = step + 1 < StoryCourse.chapters[chapter].steps.count ? .teach(step + 1) : .ask
+            stage = step + 1 < lesson.chapters[chapter].steps.count ? .teach(step + 1) : .ask
         case .feedback:
             selection = nil
             if retrying, let next = missed.first(where: { $0 > index }) {

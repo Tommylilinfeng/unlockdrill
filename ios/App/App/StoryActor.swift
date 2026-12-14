@@ -1,7 +1,34 @@
 import SwiftUI
 
 enum StoryPose {
-    case idle, talking, walking, pointing, thinking, cheering
+    case idle, talking, walking, pointing, thinking, cheering, reach
+}
+
+/// Coordinates in the 200-unit rig. During support the foot travels back by exactly
+/// the world displacement of the actor, so a moving camera cannot cause skating.
+struct StoryStride {
+    static let cycle: CGFloat = 88
+    private static let support: CGFloat = 0.56
+    let phase: CGFloat
+    let x, lift, roll: CGFloat
+    var planted: Bool { phase <= Self.support }
+
+    init(distance: CGFloat, far: Bool) {
+        let u = distance / Self.cycle + (far ? 0.5 : 0)
+        phase = u - floor(u)
+        let reach = Self.cycle * Self.support / 2
+        if phase <= Self.support {
+            x = reach - phase * Self.cycle
+            lift = 0
+            roll = -0.18 * max(0, 1 - phase / 0.075) + 0.32 * max(0, (phase - 0.47) / 0.09)
+        } else {
+            let progress = (phase - Self.support) / (1 - Self.support)
+            let ease = progress * progress * (3 - 2 * progress)
+            x = reach * (2 * ease - 1)
+            lift = sin(.pi * progress) * (14 + 3 * cos(.pi * progress))
+            roll = 0.32 - 0.50 * ease + 0.12 * sin(2 * .pi * progress)
+        }
+    }
 }
 
 /// Articulated versions of the three illustrations in public/field-club.
@@ -11,6 +38,7 @@ struct StoryActor: View {
     let pose: StoryPose
     let time: Double
     let facingRight: Bool
+    var walkDistance: CGFloat? = nil
 
     var body: some View {
         Canvas { context, size in
@@ -18,7 +46,8 @@ struct StoryActor: View {
             context.translateBy(x: size.width / 2, y: size.height / 2)
             context.scaleBy(x: facingRight ? unit : -unit, y: unit)
             context.translateBy(x: -100, y: -100)
-            ActorRig(name: name, pose: pose, seconds: time).draw(in: context)
+            ActorRig(name: name, pose: pose, seconds: time,
+                     travel: walkDistance.map { $0 * 200 } ?? CGFloat(time) * 109).draw(in: context)
         }
         .accessibilityHidden(true)
     }
@@ -28,17 +57,19 @@ private struct ActorRig {
     let name: String
     let pose: StoryPose
     let seconds: Double
+    let travel: CGFloat
 
     // Hip positions stay inside the body. The soles share a baseline at 182.
     private var isPip: Bool { name == "Pip" }
     private var isDot: Bool { name == "Dot" }
     private var beat: CGFloat { CGFloat(seconds) * .pi * 2 }
     private var breath: CGFloat { sin(beat * 0.48) }
-    private var stride: CGFloat { pose == .walking ? sin(beat * 1.38) : 0 }
+    private var gait: CGFloat { travel / StoryStride.cycle * 2 * .pi }
+    private var stride: CGFloat { pose == .walking ? cos(gait - 0.15) : 0 }
     private var jump: CGFloat { pose == .cheering ? 11 * pow(max(0, sin(beat * 1.35)), 2) : 0 }
     private var bodyLift: CGFloat {
         switch pose {
-        case .walking: return 4 * stride * stride
+        case .walking: return 5 - 3.5 * cos(2 * gait - 0.5)
         case .cheering: return jump
         case .talking: return 1.8 * sin(beat * 1.8) + breath
         default: return 1.6 * breath
@@ -57,7 +88,7 @@ private struct ActorRig {
         var body = upper
         body.translateBy(x: 100, y: 100)
         let restingAngle: Double = isPip ? -7 : isDot ? 7 : 12
-        let lean: Double = pose == .thinking ? -6 : pose == .walking ? 4 : 0
+        let lean: Double = pose == .thinking ? -6 : pose == .walking ? 3 + Double(stride * 2.4) : pose == .reach ? 7 : 0
         body.rotate(by: .degrees(restingAngle + lean))
         body.translateBy(x: -100, y: -100)
         if isPip { backpack(body) }
@@ -68,19 +99,28 @@ private struct ActorRig {
 
     private func leg(_ side: CGFloat, in canvas: GraphicsContext) {
         let walking = pose == .walking
-        let stance: CGFloat = walking ? 7 : isPip ? 25 : isDot ? 21 : 13
+        let stance: CGFloat = walking ? 4 : isPip ? 25 : isDot ? 21 : 13
         let hipX = (isPip || isDot ? 100 : 88) + stance * side
         let hipY: CGFloat = isDot ? 140 : 147
-        let swing = stride * side
-        let lift = walking ? max(0, cos(beat * 1.38) * side) * 15 : 0
-        let heelX = hipX + (walking ? 29 * swing : side * (7 + jump * 0.45))
-        let heelY = 175 - lift - jump
-        let boot: UInt32 = isPip ? 0x253D36 : isDot ? 0x493E30 : 0x384336
-        let hinge = point((hipX + heelX) / 2 + lift * 0.75, (hipY + heelY) / 2)
-        canvas.curve(point(hipX, hipY - bodyLift), hinge, point(heelX, heelY), boot, isPip ? 10 : 8)
+        let step = StoryStride(distance: travel, far: side < 0)
+        let angle: CGFloat = walking ? step.roll : -side * jump * .pi / 120
+        let pivot: CGFloat = walking && angle > 0 ? (isPip ? 15 : 9) : 0
+        let heelX = hipX + (walking ? step.x - 4 : side * (7 + jump * 0.45)) + pivot * (1 - cos(angle))
+        let heelY = 175 - (walking ? step.lift : jump) - pivot * sin(angle)
+        let boot: UInt32 = walking && side < 0 ? 0x172D2C : (isPip ? 0x253D36 : isDot ? 0x493E30 : 0x384336)
+        let hip = point(hipX, hipY - bodyLift)
+        let heel = point(heelX, heelY)
+        let dx = heel.x - hip.x, dy = heel.y - hip.y
+        let span = max(1, hypot(dx, dy))
+        let segment: CGFloat = isDot ? 23 : 21
+        let flex = walking ? min(17, sqrt(max(0, segment * segment - span * span / 4))) : 0
+        let knee = point((hip.x + heel.x) / 2 + flex * dy / span, (hip.y + heel.y) / 2 - flex * dx / span)
+        let joint = point(0.18 * hip.x + 0.82 * knee.x, 0.18 * hip.y + 0.82 * knee.y)
+        canvas.line(hip, joint, boot, isPip ? 10 : 8)
+        canvas.curve(joint, knee, heel, boot, isPip ? 10 : 8)
         var foot = canvas
         foot.translateBy(x: heelX, y: heelY)
-        foot.rotate(by: .degrees(Double(12 * swing - side * jump * 1.5)))
+        foot.rotate(by: .radians(Double(angle)))
         let toe: CGFloat = walking ? 1 : side
         foot.scaleBy(x: toe, y: 1)
         foot.block(-7, -7, isPip ? 29 : 23, 14, 7, boot)
@@ -89,7 +129,7 @@ private struct ActorRig {
 
     private func arm(_ side: CGFloat, in canvas: GraphicsContext) {
         let reach: CGFloat = isPip ? 45 : isDot ? 51 : 26
-        let shoulder = point(100 + side * reach, pose == .walking ? 107 : 99)
+        let shoulder = pose == .walking ? point(100 - side * reach * 0.83, 108) : point(100 + side * reach, 99)
         let front = side > 0
         let motion = sin(beat * 1.45 + (front ? 0 : 0.9))
         let wrist: CGPoint
@@ -101,6 +141,9 @@ private struct ActorRig {
         case .pointing where front:
             wrist = point(100 + reach + 28, 79 - 4 * breath)
             palmAngle = 61 + 6 * breath
+        case .reach where front:
+            wrist = point(100 + reach + 35, 102 - 3 * motion)
+            palmAngle = 96 - 12 * motion
         case .thinking where front:
             wrist = point(isPip ? 118 : 113, isPip ? 116 : 130 + 2 * motion)
             palmAngle = -24
@@ -108,15 +151,16 @@ private struct ActorRig {
             wrist = point(100 + reach + 30 - 3 * motion, 84 - 14 * motion)
             palmAngle = 39 + 27 * motion
         case .walking:
-            let extensionX = front ? 8 - 24 * stride : 20 - 11 * stride
-            wrist = point(100 + side * (reach + extensionX), 134 - 13 * abs(stride))
-            palmAngle = side * (136 + 61 * stride)
+            let arc = (front ? -1 : 1) * cos(gait - 0.32)
+            wrist = point(shoulder.x - side * 5 + 31 * arc, 143 - 12 * abs(arc))
+            palmAngle = side * 155 - 45 * arc
         default:
             wrist = point(100 + side * (reach + 23), 116 + 3 * breath + (front ? -5 : 4))
             palmAngle = side * (116 - 8 * breath)
         }
         let ink: UInt32 = isPip ? 0x245C48 : isDot ? 0x493E30 : 0x89533E
         var elbow = point((wrist.x + shoulder.x) / 2 + side * 10, (wrist.y + shoulder.y) / 2 + 16)
+        if pose == .walking { elbow = point(shoulder.x + (wrist.x - shoulder.x) * 0.38 - 16, wrist.y - 5) }
         if front && pose == .thinking { elbow = point(100 + reach + 22, 147) }
         canvas.curve(shoulder, elbow, wrist, ink, isPip ? 9 : 7)
 
@@ -198,7 +242,7 @@ private struct ActorRig {
     private func face(_ canvas: GraphicsContext, at center: CGPoint, spacing: CGFloat,
                       ink: UInt32, blush: UInt32) {
         var g = canvas
-        g.translateBy(x: center.x, y: center.y)
+        g.translateBy(x: center.x + (pose == .walking ? 5 : 0), y: center.y)
         let phase = (seconds + (isDot ? 0.85 : isPip ? 0 : 1.43)).truncatingRemainder(dividingBy: 3.53)
         let openness = min(1, abs(phase - 2.77) / 0.095)
         let thinking = pose == .thinking
