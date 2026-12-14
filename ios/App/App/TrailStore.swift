@@ -74,10 +74,16 @@ final class TrailStore: ObservableObject {
     init() {
         storageKey = Self.key + (UserDefaults.standard.string(forKey: Self.ownerKey).map { "." + $0 } ?? "")
         #if DEBUG && targetEnvironment(simulator)
-        if Self.previewStory { storageKey = Self.key + ".preview.math-story" }
+        if Self.previewTrail {
+            storageKey = Self.key + (ProcessInfo.processInfo.arguments.contains("-uiChecks") ? ".qa.trail" : ".preview.trail")
+        } else if Self.previewStory { storageKey = Self.key + ".preview.math-story" }
         #endif
         let data = UserDefaults.standard.data(forKey: storageKey)
-        book = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
+        var loaded = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.previewStory && (data == nil || !Self.previewTrail) { loaded.subject = .math }
+        #endif
+        book = loaded
         if let url = Bundle.main.url(forResource: "questions.sat", withExtension: "json", subdirectory: "public"),
            let bytes = try? Data(contentsOf: url), let items = try? JSONDecoder().decode([Item].self, from: bytes) {
             bank = items
@@ -85,7 +91,8 @@ final class TrailStore: ObservableObject {
     }
 
     #if DEBUG && targetEnvironment(simulator)
-    static var previewStory: Bool { ProcessInfo.processInfo.arguments.contains("-previewMathStory") }
+    static var previewTrail: Bool { ProcessInfo.processInfo.arguments.contains("-previewTrail") }
+    static var previewStory: Bool { previewTrail || ProcessInfo.processInfo.arguments.contains("-previewMathStory") }
     #endif
 
     private func resolve(_ ids: [String]) -> [Item] {
@@ -102,7 +109,7 @@ final class TrailStore: ObservableObject {
             return TrailLesson(subject: .math, number: lesson.number, items: items)
         }
         // Keep a former two-question lesson visible until its existing attempt finishes.
-        let saved = originalPairs(.math).filter { book.checkpoint[$0.id] != nil }
+        let saved = originalPairs(.math).filter { book.resume($0) != nil }
         return course + saved.enumerated().map { i, pair in
             TrailLesson(subject: .math, number: HarborLesson.all.count + i + 1, items: pair.items)
         }
@@ -120,16 +127,6 @@ final class TrailStore: ObservableObject {
         return result
     }
 
-    func current(_ subject: Trail) -> TrailLesson? {
-        let list = lessons(subject)
-        if let lesson = list.first(where: { book.checkpoint[$0.id] != nil }) { return lesson }
-        return list.first(where: { !completed($0) }) ?? list.first
-    }
-
-    func completed(_ lesson: TrailLesson) -> Bool {
-        book.finished.contains { $0.ids == lesson.items.map(\.id) }
-    }
-
     func entries(_ entry: Entry) -> [Item] {
         resolve(entry.ids)
     }
@@ -140,12 +137,12 @@ final class TrailStore: ObservableObject {
 
     func pickUp(_ lesson: TrailLesson) -> Entry {
         let ids = lesson.items.map(\.id)
-        if let entry = book.checkpoint[lesson.id], entry.ids == ids,
-           entry.picks.count < ids.count { return entry }
+        if let entry = book.resume(lesson) { return entry }
         return Entry(subject: lesson.subject, ids: ids)
     }
 
     func save(_ entry: Entry) {
+        guard !entry.picks.isEmpty, entry.picks.count < entry.ids.count else { return }
         book.checkpoint[entry.ids.joined(separator: "+")] = entry
     }
 
@@ -288,5 +285,25 @@ final class TrailStore: ObservableObject {
         let value = try await web.callAsyncJavaScript(script, arguments: arguments, in: nil, contentWorld: .page)
         guard let object = value as? [String: Any] else { throw URLError(.cannotParseResponse) }
         return object
+    }
+}
+
+// Use the original ordered IDs. A replay has its own identity even after a previous finish.
+extension Notebook {
+    func resume(_ lesson: TrailLesson) -> Entry? {
+        guard let entry = checkpoint[lesson.id], entry.subject == lesson.subject,
+              entry.ids == lesson.items.map(\.id), !entry.picks.isEmpty,
+              entry.picks.count < entry.ids.count, !finished.contains(where: { $0.id == entry.id })
+        else { return nil }
+        return entry
+    }
+
+    func lastResult(_ lesson: TrailLesson) -> Entry? {
+        let ids = lesson.items.map(\.id)
+        return finished.first { $0.subject == lesson.subject && $0.ids == ids && $0.picks.count == ids.count }
+    }
+
+    func recommended(in lessons: [TrailLesson]) -> TrailLesson? {
+        lessons.first { resume($0) != nil } ?? lessons.first { lastResult($0) == nil }
     }
 }

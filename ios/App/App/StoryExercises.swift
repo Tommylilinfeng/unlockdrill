@@ -190,21 +190,9 @@ struct StoryExercises: View {
     private var tiles: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Group {
-                    if ordered {
-                        Text(draft.isEmpty ? "Tap in order" : selected.map { item.text(for: $0) }.joined(separator: " → "))
-                            .accessibilityIdentifier("exercise.sequence")
-                    } else {
-                        let layout = type >= .xxLarge
-                            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 3))
-                            : AnyLayout(HStackLayout(spacing: 8))
-                        layout {
-                            Text("Select both")
-                            Text("\(selected.count) of 2")
-                                .font(.subheadline.weight(.medium)).foregroundStyle(Color.quietInk)
-                        }
-                    }
-                }
+                Text(ordered ? (draft.isEmpty ? "Tap in order" : "\(selected.count) of \(item.choices.count) placed")
+                             : "\(selected.count) of 2 selected")
+                    .accessibilityIdentifier("exercise.sequence")
                 .contentTransition(.identity)
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -221,7 +209,7 @@ struct StoryExercises: View {
             .font(.system(.headline, design: .rounded).bold()).foregroundStyle(Color.pine)
             .padding(.leading, 13).background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 15))
 
-            let columns = type >= .xxLarge ? 1 : 2
+            let columns = ordered || type >= .xxLarge ? 1 : 2
             Grid(horizontalSpacing: 10, verticalSpacing: 11) {
                 ForEach(Array(stride(from: 0, to: item.choices.count, by: columns)), id: \.self) { start in
                     GridRow {
@@ -231,7 +219,7 @@ struct StoryExercises: View {
                     }
                 }
             }
-            Text(ordered ? "Tap a tile again to take it out of the sequence." : "Tap a checkmark to change your pick.")
+            Text("Tap a selected tile to remove it.")
                 .font(.footnote).foregroundStyle(Color.quietInk).fixedSize(horizontal: false, vertical: true)
         }
     }

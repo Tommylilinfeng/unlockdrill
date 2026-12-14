@@ -16,11 +16,11 @@ struct FieldHome: View {
             if !store.accountChecked {
                 ProgressView("Opening your trail…").tint(.fern).frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white)
             } else if store.book.onboarded && store.accountEmail != nil {
-                TabView(selection: $tab) {
-                    practice.tabItem { Label("Practice", systemImage: "map.fill") }.tag(0)
-                    journal.tabItem { Label("Journal", systemImage: "book.closed.fill") }.tag(1)
-                    settings.tabItem { Label("Settings", systemImage: "slider.horizontal.3") }.tag(2)
+                PracticeTabs(store: store, tab: $tab, blocker: blocker,
+                             blocking: { blocking = true }, open: { cover = .lesson($0) }) {
+                    settings
                 }
+                .id(blocker.asking)
                 .transition(.opacity)
             } else { FieldEntry(store: store, blocker: blocker).transition(.opacity) }
         }.tint(.fern).preferredColorScheme(.light)
@@ -59,95 +59,6 @@ struct FieldHome: View {
         .animation(still ? nil : .easeInOut(duration: 0.28), value: blocker.asking)
     }
 
-    private var practice: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Label("Field Notes Club", systemImage: "leaf.fill").font(.subheadline.weight(.semibold)).foregroundStyle(Color.pine)
-                    Spacer()
-                    Button { tab = 2 } label: { Image(systemName: "person.crop.circle").font(.title2).frame(width: 46, height: 46) }
-                        .accessibilityLabel("Open settings")
-                }
-                FieldTitle(text: "Your trail")
-                Picker("Practice subject", selection: $store.book.subject) {
-                    Text("Reading & Writing").tag(Trail.reading)
-                    Text("Math").tag(Trail.math)
-                }.pickerStyle(.segmented)
-                if let lesson = store.current(store.book.subject) {
-                    let saved = store.book.checkpoint[lesson.id]?.ids == lesson.items.map(\.id)
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Stamp(name: lesson.subject.badge, size: 29)
-                            Text("Lesson \(lesson.number) · \(lesson.items.count) \(lesson.items.count == 1 ? "question" : "questions")").font(.subheadline.weight(.semibold))
-                            Spacer()
-                        }.foregroundStyle(lesson.subject.tint)
-                        if let story = lesson.story {
-                            HarborCover(lesson: story)
-                        } else {
-                            TrailScene(party: false, guide: lesson.subject.guide).frame(height: 124)
-                        }
-                        Text(lesson.title).font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        if let story = lesson.story {
-                            Text(story.blurb).font(.subheadline).foregroundStyle(Color.quietInk)
-                        } else if lesson.items.count > 1 {
-                            Text("Also practice " + lesson.items.dropFirst().map { $0.topic.lowercased() }.joined(separator: " · ")).font(.subheadline).foregroundStyle(Color.quietInk)
-                        }
-                        TrailAction(label: saved ? "Resume lesson" : store.completed(lesson) ? "Practice again" : "Start lesson", icon: "play.fill", prominent: false) { start(lesson) }.padding(.top, 4)
-                    }.padding(18).background(lesson.subject.wash, in: RoundedRectangle(cornerRadius: 26))
-                } else { Text("This subject is unavailable. Choose the other subject or try again later.") }
-                if store.book.onboarded { BlockCard(blocker: blocker) { blocking = true } }
-                HStack { Text("Lesson path").font(.title2.bold()); Spacer(); Text("\(store.lessons(store.book.subject).count) lessons").font(.subheadline).foregroundStyle(Color.quietInk) }
-                VStack(spacing: 0) {
-                    let lessons = store.lessons(store.book.subject)
-                    ForEach(lessons) { lesson in
-                        PathStop(lesson: lesson, isCurrent: store.current(lesson.subject)?.id == lesson.id,
-                                 complete: store.completed(lesson), last: lesson.number == lessons.count) { start(lesson) }
-                    }
-                }
-            }.padding(.horizontal, 22).padding(.bottom, 18)
-        }.background(Color.white)
-    }
-    private func start(_ lesson: TrailLesson) {
-        cover = .lesson(LessonVisit(entry: store.pickUp(lesson), reviewing: false))
-    }
-    private var journal: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                FieldTitle(text: "Field journal")
-                HStack(spacing: 14) {
-                    Guide(name: "Pip", size: 66)
-                    VStack(alignment: .leading) {
-                        Text("This week").font(.headline)
-                        Text("\(store.practiceDays) of \(store.book.days) practice days").foregroundStyle(Color.quietInk)
-                        ProgressView(value: Double(min(store.practiceDays,store.book.days)), total: Double(store.book.days)).tint(.fern)
-                    }
-                }.padding().background(Color.mintPaper, in: RoundedRectangle(cornerRadius: 21))
-                Text("Completed lessons").font(.title2.bold())
-                if store.book.finished.isEmpty {
-                    Text("Finish a lesson to see your answers and revisit missed questions here.").foregroundStyle(Color.quietInk)
-                }
-                ForEach(store.book.finished) { entry in
-                    Button { cover = .lesson(LessonVisit(entry: entry, reviewing: true)) } label: {
-                        HStack(spacing: 12) {
-                            Stamp(name: entry.subject.badge, size: 46)
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(HarborLesson.matching(entry.ids)?.title ?? store.entries(entry).first?.topic ?? entry.subject.rawValue).font(.headline)
-                                Text("\(store.score(entry)) of \(entry.ids.count) correct").font(.subheadline).foregroundStyle(Color.quietInk)
-                            }
-                            Spacer(); Image(systemName: "chevron.right").font(.footnote.bold())
-                        }.padding(.vertical, 6).contentShape(Rectangle())
-                    }.buttonStyle(.plain)
-                    Divider()
-                }
-                if !store.book.oldScores.isEmpty {
-                    Text("Earlier scores").font(.headline)
-                    ForEach(Trail.allCases) { trail in
-                        if let score = store.book.oldScores[trail.rawValue] { Text("\(trail.rawValue) · \(score)").font(.subheadline).foregroundStyle(Color.quietInk) }
-                    }
-                }
-            }.padding(22).frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
     private func deleteAccount() async {
         accountMessage = ""
         do {

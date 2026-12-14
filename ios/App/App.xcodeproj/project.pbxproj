@@ -19,6 +19,8 @@
 		CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */; };
 		2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DD9CC6020A490898573B75 /* StoryLesson.swift */; };
 		EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDB91A03E5140648D67B884 /* StoryScene.swift */; };
+		3341B804E871F808C5F6F1F1 /* CourseGuide.swift in Sources */ = {isa = PBXBuildFile; fileRef = A68D386431213D13660DD8E0 /* CourseGuide.swift */; };
+		6133C0F7E8B21482EF6BE5FC /* PracticePath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C22673F0F1B7A9FC470AAC0 /* PracticePath.swift */; };
 		1228DA38EC3D3E17480A98BA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0796BD364A419F9E1C88D4 /* Foundation.framework */; };
 		194EB5186F7E37B7FD008ABB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 74A0CE6738B7D25A72B555FF /* PrivacyInfo.xcprivacy */; };
 		1BDFCFEC3AB8DB2556CD1484 /* NotebookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 886F226A0602E4E59AC8A4F5 /* NotebookTests.swift */; };
@@ -127,6 +129,8 @@
 		DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryCourse.swift; sourceTree = "<group>"; };
 		40DD9CC6020A490898573B75 /* StoryLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryLesson.swift; sourceTree = "<group>"; };
 		9DDB91A03E5140648D67B884 /* StoryScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryScene.swift; sourceTree = "<group>"; };
+		A68D386431213D13660DD8E0 /* CourseGuide.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = CourseGuide.swift; sourceTree = "<group>"; };
+		0C22673F0F1B7A9FC470AAC0 /* PracticePath.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PracticePath.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -283,6 +287,8 @@
 				DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */,
 				40DD9CC6020A490898573B75 /* StoryLesson.swift */,
 				9DDB91A03E5140648D67B884 /* StoryScene.swift */,
+				A68D386431213D13660DD8E0 /* CourseGuide.swift */,
+				0C22673F0F1B7A9FC470AAC0 /* PracticePath.swift */,
 				0808B6B9462E18B5EB99E5BF /* BlockStore.swift */,
 				6ACFFE56964D0B88ECD6A5D0 /* FieldBlock.swift */,
 				12687ED7301FAAD63993DA9D /* App.entitlements */,
@@ -611,6 +617,8 @@
 				CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */,
 				2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */,
 				EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */,
+				3341B804E871F808C5F6F1F1 /* CourseGuide.swift in Sources */,
+				6133C0F7E8B21482EF6BE5FC /* PracticePath.swift in Sources */,
 				5357E4E41F4AC444A6ADDC20 /* BlockStore.swift in Sources */,
 				F6AE4D28C38C3C6FAACB3636 /* FieldBlock.swift in Sources */,
 				CE8C665A0F0789416C5BBA4F /* BlockShared.swift in Sources */,

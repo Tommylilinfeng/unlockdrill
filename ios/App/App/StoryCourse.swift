@@ -135,6 +135,12 @@ struct StoryRun {
     var finished: Bool { entry.picks.count == items.count }
     var missed: [Int] { entry.picks.indices.filter { items[$0].answer != entry.picks[$0] } }
     var correct: Bool { selection == items[index].answer }
+    var checked: Int { retrying ? retryPicks.count : entry.picks.count }
+    var questionTotal: Int { retrying ? missed.count : items.count }
+    var ordinal: Int { retrying ? (missed.firstIndex(of: index) ?? 0) + 1 : index + 1 }
+    var corrected: Int { retryPicks.filter { items[$0.key].answer == $0.value }.count }
+    var needsReview: Bool { corrected < missed.count }
+
     private var initialStage: Stage {
         exchange == nil ? afterArrival : .explore
     }

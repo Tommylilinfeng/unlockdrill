@@ -431,3 +431,80 @@ final class StoryStrideTests: XCTestCase {
         }
     }
 }
+
+@MainActor
+final class PracticePathTests: XCTestCase {
+    func testUnitRouteKeepsAllStopsInOrder() throws {
+        let store = TrailStore()
+        let math = store.lessons(.math).filter(\.isStory)
+        let previous = try XCTUnwrap(store.originalPairs(.math).first)
+        let units = TrailUnit.groups(math + [previous])
+        XCTAssertEqual(units.map { $0.stops.map(\.number) }, [[1,2,3], [4,5], [6,7]])
+        let reading = store.lessons(.reading)
+        XCTAssertEqual(TrailUnit.groups(reading).flatMap(\.stops).map(\.id), reading.map(\.id))
+    }
+
+    func testResumeRequiresAnUnfinishedCheckedAnswerAndTheSameItems() throws {
+        let lessons = TrailStore().lessons(.math).filter(\.isStory)
+        var notebook = Notebook()
+        let stop = try XCTUnwrap(lessons.last)
+        var visit = Entry(subject: .math, ids: stop.items.map(\.id))
+        notebook.checkpoint[stop.id] = visit
+        XCTAssertEqual(notebook.recommended(in: lessons)?.number, 1)
+        visit.picks = [stop.items[0].answer]
+        notebook.checkpoint[stop.id] = visit
+        XCTAssertEqual(notebook.recommended(in: lessons)?.number, 7)
+        notebook.checkpoint[stop.id] = Entry(subject: .math, ids: Array(visit.ids.reversed()), picks: visit.picks)
+        XCTAssertNil(notebook.resume(stop))
+        notebook.checkpoint[stop.id] = visit
+        visit.picks = stop.items.map(\.answer)
+        notebook.finished = [visit]
+        XCTAssertNil(notebook.resume(stop))
+        XCTAssertEqual(notebook.recommended(in: lessons)?.number, 1)
+    }
+
+    func testReplaysDoNotInflateCompletionOrMakeUpANewRecommendation() throws {
+        let lessons = TrailStore().lessons(.math).filter(\.isStory)
+        var notebook = Notebook()
+        notebook.finished = lessons.map { Entry(subject: .math, ids: $0.items.map(\.id), picks: $0.items.map(\.answer)) }
+        var replay = try XCTUnwrap(notebook.finished.first)
+        let first = try XCTUnwrap(lessons.first)
+        replay.id = UUID()
+        notebook.finished.insert(replay, at: 0)
+        XCTAssertNil(notebook.recommended(in: lessons))
+        XCTAssertEqual(TrailUnit.groups(lessons).map { $0.completed(notebook) }, [3,2,2])
+        XCTAssertEqual(notebook.lastResult(first)?.id, replay.id)
+        replay.id = UUID()
+        replay.picks = Array(replay.picks.prefix(1))
+        notebook.checkpoint[first.id] = replay
+        XCTAssertEqual(notebook.recommended(in: lessons)?.id, first.id)
+        XCTAssertEqual(notebook.resume(first)?.id, replay.id)
+    }
+
+    func testRetryHasItsOwnProgressAndLeavesScoreIntact() throws {
+        let lesson = try XCTUnwrap(TrailStore().lessons(.math).first)
+        var picks = lesson.items.map(\.answer)
+        picks[1] = "A"
+        picks[7] = "A"
+        let entry = Entry(subject: .math, ids: lesson.items.map(\.id), picks: picks)
+        var run = StoryRun(items: lesson.items, entry: entry)
+        XCTAssertTrue(run.needsReview)
+        run.retry()
+        XCTAssertEqual(run.questionTotal, 2)
+        XCTAssertEqual(run.ordinal, 1)
+        XCTAssertEqual(run.checked, 0)
+        for (n, index) in [1, 7].enumerated() {
+            XCTAssertEqual(run.index, index)
+            XCTAssertEqual(run.ordinal, n + 1)
+            run.choose(run.items[index].answer)
+            XCTAssertTrue(run.check())
+            XCTAssertFalse(run.check())
+            XCTAssertEqual(run.checked, n + 1)
+            run.advance()
+        }
+        XCTAssertEqual(run.stage, .results)
+        XCTAssertEqual(run.entry.picks, picks)
+        XCTAssertEqual(run.corrected, 2)
+        XCTAssertFalse(run.needsReview)
+    }
+}
