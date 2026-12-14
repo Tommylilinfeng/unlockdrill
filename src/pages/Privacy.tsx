@@ -1,3 +1,4 @@
+import { AmplitudeChoice } from '../components/AmplitudeChoice';
 import { Shell } from '../components/Shell';
 import { useTitle } from '../lib/useTitle';
 
@@ -12,6 +13,7 @@ export default function Privacy() {
       <div className="wrap narrow prose">
         <h2>Who it’s for</h2>
         <p>The UnlockDrill iPhone app is for people 13 and over. This website’s signup is for people 18 and over. We don’t knowingly collect personal information from children under 13. If you think a child under 13 has an account, ask us and we’ll delete it.</p>
+        <AmplitudeChoice />
         <h2>What we collect</h2>
         <ul className="group">
           <li className="grow"><div><p className="grow-title">Your account, if you make one</p><p className="grow-sub">Your name, email and password, through Supabase Auth. Passwords are stored hashed by Supabase; we never see them. On this website an account is optional: single questions work without one, and the diagnostic needs one so its results are saved. The iPhone app needs an account to practice.</p></div></li>

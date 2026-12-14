@@ -6,6 +6,8 @@ import { signIn, signUp } from '../lib/account';
 import { adoptGuestProgress, syncProgress } from '../lib/progress';
 import { isValidEmail } from '../lib/signup';
 import { track } from '../lib/analytics';
+import { recordAmplitude } from '../lib/amplitude';
+import { useSignupStart } from '../lib/useSignupStart';
 import { useTitle } from '../lib/useTitle';
 
 type Mode = 'signin' | 'create';
@@ -20,6 +22,7 @@ export default function SignIn() {
   useTitle(`${mode === 'signin' ? 'Sign in' : 'Create an account'}: UnlockDrill`);
   const nav = useNavigate();
   const [name, setName] = useState('');
+  const startSignup = useSignupStart();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -36,6 +39,7 @@ export default function SignIn() {
     const res = mode === 'signin' ? await signIn(email, password) : await signUp(name, email, password);
     setBusy(false);
     if (!res.ok) { setError(res.error); return; }
+    if (mode === 'create') recordAmplitude(res.account ? 'sign_up' : 'signup_pending');
     track(mode === 'signin' ? 'login' : 'sign_up', {});
     if (!res.account) { setCheckInbox(true); return; }
     adoptGuestProgress(res.account.email);
@@ -66,7 +70,7 @@ export default function SignIn() {
           {creating ? 'Your profile keeps your questions, mistake log and diagnostic in one place.' : 'Sign in to see your questions, mistake log and diagnostic.'}
         </p>
 
-        <form onSubmit={submit} noValidate>
+        <form onChange={creating ? startSignup : undefined} onSubmit={submit} noValidate>
           <div className="group fields">
             {creating && (
               <div className="frow">

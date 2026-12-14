@@ -1,3 +1,4 @@
+import { recordAmplitude } from './amplitude';
 import { track } from './analytics';
 import type { AppKey } from './apps';
 
@@ -17,6 +18,7 @@ function deviceId(): string {
 
 /** Fire-and-forget practice event: GA always (if configured), Supabase when configured. */
 export function logPractice(event: PracticeEvent, data: { app: AppKey | null; questionId?: string; correct?: boolean; msToAnswer?: number }): void {
+  recordAmplitude(`practice_${event}`);
   track(`practice_${event}`, { app: data.app ?? 'none', question_id: data.questionId, correct: data.correct, ms_to_answer: data.msToAnswer });
   if (!URL || !KEY) return;
   const body = JSON.stringify({

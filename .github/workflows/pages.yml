@@ -31,6 +31,8 @@ jobs:
           VITE_BASE: /unlockdrill/
           VITE_SITE_URL: https://tommylilinfeng.github.io/unlockdrill
           VITE_EXAM: ${{ vars.VITE_EXAM || 'sat' }}
+          VITE_AMPLITUDE_API_KEY: ${{ vars.VITE_AMPLITUDE_API_KEY }}
+          VITE_AMPLITUDE_REGION: ${{ vars.VITE_AMPLITUDE_REGION }}
           VITE_GA_ID: ${{ vars.VITE_GA_ID }}
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}

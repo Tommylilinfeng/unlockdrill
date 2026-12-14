@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { lessonStepReporter, type LessonStep } from '../lib/lessonAnalytics';
+import { recordAmplitude } from '../lib/amplitude';
 import { lessonPageview } from '../lib/analytics';
 import { answerLesson, startLesson, summarizeLesson } from '../lib/lesson';
 import { loadBank } from '../lib/questions';
@@ -35,7 +36,10 @@ export default function ReadingLesson() {
   const subject = params.get('subject') === 'math' ? 'Math' : 'Reading and Writing';
   useTitle(params.has('step') ? subject + ' lesson · UnlockDrill' : 'Choose a subject · UnlockDrill');
   const location = useLocation();
-  const reporter = useRef(lessonStepReporter(lessonPageview));
+  const reporter = useRef(lessonStepReporter(path => {
+    lessonPageview(path);
+    recordAmplitude('lesson_' + path.slice('/lesson/'.length));
+  }));
   const heading = useRef<HTMLHeadingElement>(null);
   const bank = loadBank('sat');
   const starters = bank.filter(q => ['sat-m-001','sat-m-002','sat-rw-003','sat-rw-004'].includes(q.id));
