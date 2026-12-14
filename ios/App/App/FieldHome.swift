@@ -26,7 +26,12 @@ struct FieldHome: View {
         }.tint(.fern).preferredColorScheme(.light)
         .fullScreenCover(item: $cover) { cover in
             switch cover {
-            case .lesson(let visit): FieldLesson(store: store, visit: visit) { self.cover = nil }
+            case .lesson(let visit):
+                if visit.entry.ids == StoryCourse.ids {
+                    StoryLesson(store: store, visit: visit) { self.cover = nil }
+                } else {
+                    FieldLesson(store: store, visit: visit) { self.cover = nil }
+                }
             }
         }
         .sheet(isPresented: $blocking) {
@@ -76,9 +81,15 @@ struct FieldHome: View {
                             Text("Lesson \(lesson.number) · \(lesson.items.count) \(lesson.items.count == 1 ? "question" : "questions")").font(.subheadline.weight(.semibold))
                             Spacer()
                         }.foregroundStyle(lesson.subject.tint)
-                        TrailScene(party: false, guide: lesson.subject.guide).frame(height: 124)
+                        if lesson.isStory {
+                            StoryScene(chapter: 0, beat: .cover)
+                        } else {
+                            TrailScene(party: false, guide: lesson.subject.guide).frame(height: 124)
+                        }
                         Text(lesson.title).font(.system(.title, design: .rounded).weight(.heavy)).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                        if lesson.items.count > 1 {
+                        if lesson.isStory {
+                            Text("Solve linear equations with Pip, Finch and Dot to guide the last ferry home.").font(.subheadline).foregroundStyle(Color.quietInk)
+                        } else if lesson.items.count > 1 {
                             Text("Also practice " + lesson.items.dropFirst().map { $0.topic.lowercased() }.joined(separator: " · ")).font(.subheadline).foregroundStyle(Color.quietInk)
                         }
                         TrailAction(label: saved ? "Resume lesson" : store.completed(lesson) ? "Practice again" : "Start lesson", icon: "play.fill", prominent: false) { start(lesson) }.padding(.top, 4)
@@ -120,7 +131,7 @@ struct FieldHome: View {
                         HStack(spacing: 12) {
                             Stamp(name: entry.subject.badge, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
-                                Text(store.entries(entry).first?.topic ?? entry.subject.rawValue).font(.headline)
+                                Text(entry.ids == StoryCourse.ids ? StoryCourse.title : store.entries(entry).first?.topic ?? entry.subject.rawValue).font(.headline)
                                 Text("\(store.score(entry)) of \(entry.ids.count) correct").font(.subheadline).foregroundStyle(Color.quietInk)
                             }
                             Spacer(); Image(systemName: "chevron.right").font(.footnote.bold())

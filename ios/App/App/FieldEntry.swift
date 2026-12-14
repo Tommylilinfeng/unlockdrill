@@ -45,7 +45,7 @@ struct FieldEntry: View {
                     if step == 0 {
                         TrailScene().frame(height: 270)
                         FieldTitle(text: headings[0])
-                        Text("Find your trail through SAT Math and Reading and Writing, two questions at a time.").font(.title3).foregroundStyle(Color.quietInk)
+                        Text("Find your trail through SAT Math and Reading and Writing, one lesson at a time.").font(.title3).foregroundStyle(Color.quietInk)
                     } else {
                         Guide(name: step == 1 ? "Finch" : step == 2 ? "Dot" : "Pip", size: 104).id(step)
                         FieldTitle(text: headings[step])

@@ -11,6 +11,13 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
         window = UIWindow(windowScene: windowScene)
         let store = TrailStore()
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewStory {
+            window?.rootViewController = UIHostingController(rootView: MathStoryPreview(store: store))
+            window?.makeKeyAndVisible()
+            return
+        }
+        #endif
         accountBridge.loadViewIfNeeded()
         store.web = accountBridge.webView
         window?.rootViewController = UIHostingController(rootView: FieldHome(store: store, blocker: BlockStore()))

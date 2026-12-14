@@ -9,6 +9,10 @@
 /* Begin PBXBuildFile section */
 		039D7D4455328F117FFA83C7 /* ShieldActionExtension.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1F83268D54D216A8AA21AC /* ShieldActionExtension.swift */; };
 		0C518356AAF0FEB4437B540F /* FieldLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46D375D13D42D0D68BA183ED /* FieldLesson.swift */; };
+		772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC151D701E704804AC792018 /* StoryActor.swift */; };
+		CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */; };
+		2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40DD9CC6020A490898573B75 /* StoryLesson.swift */; };
+		EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DDB91A03E5140648D67B884 /* StoryScene.swift */; };
 		1228DA38EC3D3E17480A98BA /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AB0796BD364A419F9E1C88D4 /* Foundation.framework */; };
 		194EB5186F7E37B7FD008ABB /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 74A0CE6738B7D25A72B555FF /* PrivacyInfo.xcprivacy */; };
 		1BDFCFEC3AB8DB2556CD1484 /* NotebookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 886F226A0602E4E59AC8A4F5 /* NotebookTests.swift */; };
@@ -107,6 +111,10 @@
 		3CD139BE4CEDA2FEC8BC7E29 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		3F00EE60A673C6F1B6267D93 /* BlockShared.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BlockShared.swift; sourceTree = "<group>"; };
 		46D375D13D42D0D68BA183ED /* FieldLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = FieldLesson.swift; sourceTree = "<group>"; };
+		EC151D701E704804AC792018 /* StoryActor.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryActor.swift; sourceTree = "<group>"; };
+		DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryCourse.swift; sourceTree = "<group>"; };
+		40DD9CC6020A490898573B75 /* StoryLesson.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryLesson.swift; sourceTree = "<group>"; };
+		9DDB91A03E5140648D67B884 /* StoryScene.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = StoryScene.swift; sourceTree = "<group>"; };
 		50379B222058CBB4000EE86E /* capacitor.config.json */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.json; path = capacitor.config.json; sourceTree = "<group>"; };
 		504EC3041FED79650016851F /* App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = App.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		504EC3071FED79650016851F /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
@@ -253,6 +261,10 @@
 				A354672BA7963B92A67E543F /* FieldEntry.swift */,
 				645F4E7F09F9663FD25FCDC5 /* FieldHome.swift */,
 				46D375D13D42D0D68BA183ED /* FieldLesson.swift */,
+				EC151D701E704804AC792018 /* StoryActor.swift */,
+				DE27B828E71748EEB4C42BD4 /* StoryCourse.swift */,
+				40DD9CC6020A490898573B75 /* StoryLesson.swift */,
+				9DDB91A03E5140648D67B884 /* StoryScene.swift */,
 				0808B6B9462E18B5EB99E5BF /* BlockStore.swift */,
 				6ACFFE56964D0B88ECD6A5D0 /* FieldBlock.swift */,
 				12687ED7301FAAD63993DA9D /* App.entitlements */,
@@ -571,6 +583,10 @@
 				EB559B18D8CBEECA2C46CC16 /* FieldEntry.swift in Sources */,
 				E77B70DB27439D38A3A6262E /* FieldHome.swift in Sources */,
 				0C518356AAF0FEB4437B540F /* FieldLesson.swift in Sources */,
+				772A58EC50EE4D1A9B8F9D25 /* StoryActor.swift in Sources */,
+				CD45229FA84743B7B0F6F89D /* StoryCourse.swift in Sources */,
+				2428CDA40B82436AA0398263 /* StoryLesson.swift in Sources */,
+				EB884BF55C5B44D98969E9B5 /* StoryScene.swift in Sources */,
 				5357E4E41F4AC444A6ADDC20 /* BlockStore.swift in Sources */,
 				F6AE4D28C38C3C6FAACB3636 /* FieldBlock.swift in Sources */,
 				CE8C665A0F0789416C5BBA4F /* BlockShared.swift in Sources */,

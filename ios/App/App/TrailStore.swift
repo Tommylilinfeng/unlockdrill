@@ -26,6 +26,7 @@ struct TrailLesson: Identifiable {
     let items: [Item]
     var id: String { items.map(\.id).joined(separator: "+") }
     var title: String {
+        if isStory { return StoryCourse.title }
         if subject == .reading && number == 2 { return "Sentence mechanics" }
         return items.first?.topic ?? subject.rawValue
     }
@@ -72,6 +73,9 @@ final class TrailStore: ObservableObject {
 
     init() {
         storageKey = Self.key + (UserDefaults.standard.string(forKey: Self.ownerKey).map { "." + $0 } ?? "")
+        #if DEBUG && targetEnvironment(simulator)
+        if Self.previewStory { storageKey = Self.key + ".preview.math-story" }
+        #endif
         let data = UserDefaults.standard.data(forKey: storageKey)
         book = data.flatMap { try? JSONDecoder().decode(Notebook.self, from: $0) } ?? Notebook()
         if let url = Bundle.main.url(forResource: "questions.sat", withExtension: "json", subdirectory: "public"),
@@ -80,13 +84,32 @@ final class TrailStore: ObservableObject {
         } else { bank = [] }
     }
 
+    #if DEBUG && targetEnvironment(simulator)
+    static var previewStory: Bool { ProcessInfo.processInfo.arguments.contains("-previewMathStory") }
+    #endif
+
+    private func resolve(_ ids: [String]) -> [Item] {
+        ids.compactMap { id in
+            bank.first { $0.id == id } ?? StoryCourse.questions.first { $0.id == id }
+        }
+    }
+
     func lessons(_ subject: Trail) -> [TrailLesson] {
         let first = ["sat-rw-003", "sat-rw-004"]
         let items = bank.filter { $0.section == subject.rawValue }
         let ordered = items.filter { first.contains($0.id) } + items.filter { !first.contains($0.id) }
-        return stride(from: 0, to: ordered.count, by: 2).map { i in
-            TrailLesson(subject: subject, number: i / 2 + 1, items: Array(ordered[i..<min(i + 2, ordered.count)]))
+        var result: [TrailLesson] = []
+        if subject == .math {
+            let story = resolve(StoryCourse.ids)
+            if story.count == StoryCourse.ids.count {
+                result.append(TrailLesson(subject: .math, number: 1, items: story))
+            }
         }
+        for i in stride(from: 0, to: ordered.count, by: 2) {
+            result.append(TrailLesson(subject: subject, number: result.count + 1,
+                                      items: Array(ordered[i..<min(i + 2, ordered.count)])))
+        }
+        return result
     }
 
     func current(_ subject: Trail) -> TrailLesson? {
@@ -100,7 +123,7 @@ final class TrailStore: ObservableObject {
     }
 
     func entries(_ entry: Entry) -> [Item] {
-        entry.ids.compactMap { id in bank.first { $0.id == id } }
+        resolve(entry.ids)
     }
 
     func score(_ entry: Entry) -> Int {
