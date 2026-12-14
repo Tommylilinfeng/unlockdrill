@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp7_2-Compass">
+<path d="M18 81L48 22 79 81" stroke="#194D40" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 55H71" stroke="#2F9977" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 8V24" stroke="#194D40" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="48" cy="25" r="13" fill="#F48C32"/>
+<circle cx="48" cy="25" r="7" fill="#FFEA8C"/>
+<rect x="67" y="43" width="9" height="21" rx="4" fill="#F55243"/>
+<path d="M15 83Q48 70 82 83" stroke="#F48C32" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

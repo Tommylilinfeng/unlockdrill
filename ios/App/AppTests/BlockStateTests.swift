@@ -18,6 +18,30 @@ final class BlockStateTests: XCTestCase {
         XCTAssertEqual(odd.schedules, [])
     }
 
+    func testPendingRequestExpiresAndRespectsTheWindow() {
+        var state = BlockState()
+        state.requestedAt = now
+        XCTAssertFalse(state.hasPendingRequest(at: now))
+        state.enabled = true
+        XCTAssertTrue(state.hasPendingRequest(at: now))
+        XCTAssertFalse(state.shouldShield(at: now), "No selected apps")
+        XCTAssertFalse(state.hasPendingRequest(at: now.addingTimeInterval(-1)))
+        XCTAssertFalse(state.hasPendingRequest(at: now.addingTimeInterval(600)))
+        XCTAssertTrue(state.hasPendingRequest(at: now.addingTimeInterval(1800), fromNotification: true))
+        state.pausedUntil = now.addingTimeInterval(600)
+        XCTAssertFalse(state.hasPendingRequest(at: now, fromNotification: true))
+        XCTAssertFalse(state.hasPendingRequest(at: now))
+        state.pausedUntil = nil
+        state.unlockedUntil = now.addingTimeInterval(900)
+        XCTAssertFalse(state.hasPendingRequest(at: now))
+        state.unlockedUntil = nil
+        state.scheduled = true
+        XCTAssertFalse(state.hasPendingRequest(at: now))
+        state.scheduled = false
+        state.requestedAt = nil
+        XCTAssertFalse(state.hasPendingRequest(at: now, fromNotification: true), "An old notification cannot mint a request")
+    }
+
     func testUnlockAndPauseWindowsEndOnTime() {
         var state = BlockState()
         state.unlockedUntil = now.addingTimeInterval(60)

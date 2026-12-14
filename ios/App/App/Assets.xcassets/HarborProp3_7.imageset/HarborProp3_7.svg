@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp3_7-Order">
+<g transform="rotate(6 48 48)">
+<rect x="17" y="11" width="62" height="75" rx="9" fill="#F55243"/>
+<rect x="22" y="15" width="52" height="64" rx="5" fill="#FFF8DF"/>
+<rect x="29" y="22" width="20" height="7" rx="3" fill="#F55243"/>
+<path d="M30 41h18 M59 41h6" stroke="#194D40" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 53h18 M59 53h6" stroke="#194D40" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M30 65h18 M59 65h6" stroke="#194D40" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(62 26) scale(0.28)">
+<path d="M0 -27L8 -10 28 -7 14 6 17 26 0 16 -18 24 -14 5 -27 -9 -8 -11Z" fill="#F48C32"/>
+</g>
+</g>
+</g>
+</svg>

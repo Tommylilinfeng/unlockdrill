@@ -29,17 +29,17 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
         let questions = state.questionsPerUnlock == 1 ? "one SAT question" : "\(state.questionsPerUnlock) SAT questions"
         // Without notification permission the shield can't hand over the question, so it says where to find it.
         let subtitle = state.notificationsAllowed == false
-            ? "Open UnlockDrill and answer \(questions) to open \(app) for \(state.windowMinutes) minutes. Right or wrong, it counts, and you can skip."
-            : "Tap below and UnlockDrill sends a notification. Tap it, answer \(questions), and \(app) opens for \(state.windowMinutes) minutes. Right or wrong, it counts, and you can skip."
+            ? "Tap Prepare question, then open UnlockDrill yourself. Answer or skip \(questions) to unlock \(app) for \(state.windowMinutes) minutes."
+            : "Tap below, then tap the notification. Answer or skip \(questions) to unlock \(app) for \(state.windowMinutes) minutes. Any answer counts."
         return ShieldConfiguration(
             backgroundBlurStyle: .systemUltraThinMaterialLight,
             backgroundColor: UIColor(red: 0.99, green: 0.99, blue: 0.98, alpha: 1),
             icon: UIImage(named: "ShieldMark"),
             title: .init(text: state.questionsPerUnlock == 1 ? "One question first" : "\(state.questionsPerUnlock) questions first", color: ink),
             subtitle: .init(text: subtitle, color: quiet),
-            primaryButtonLabel: .init(text: state.notificationsAllowed == false ? "OK" : "Send my question", color: .white),
+            primaryButtonLabel: .init(text: state.notificationsAllowed == false ? "Prepare question" : "Send my question", color: .white),
             primaryButtonBackgroundColor: forest,
-            secondaryButtonLabel: state.notificationsAllowed == false ? nil : .init(text: "Close", color: forest)
+            secondaryButtonLabel: .init(text: "Close", color: forest)
         )
     }
 }

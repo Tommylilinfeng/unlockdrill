@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp4_6-Pattern">
+<rect x="17" y="11" width="62" height="75" rx="9" fill="#2B798E"/>
+<rect x="22" y="15" width="52" height="64" rx="5" fill="#FFF8DF"/>
+<path d="M26 29h43 M31 20v52" stroke="#82D7E3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 46h43 M47 20v52" stroke="#82D7E3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 63h43 M63 20v52" stroke="#82D7E3" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M48 21L69 41 48 72 27 41Z M48 21V72M27 41H69" stroke="#2B798E" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</svg>

@@ -6,6 +6,7 @@ struct FieldLesson: View {
     @State private var entry: Entry
     @State private var stage: Stage
     @Environment(\.accessibilityReduceMotion) private var still
+    @Environment(\.dynamicTypeSize) private var type
     @AccessibilityFocusState private var headingFocused: Bool
     let close: () -> Void
     init(store: TrailStore, visit: LessonVisit, close: @escaping () -> Void) {
@@ -28,14 +29,14 @@ struct FieldLesson: View {
                     if stage != .results && !reviewing && !ended { store.save(entry) }
                     close()
                 } label: { Image(systemName: "xmark").font(.headline).frame(width: 48,height: 48) }
-                    .accessibilityLabel(ended || reviewing ? "Close lesson" : "Save and exit")
+                    .accessibilityLabel(ended || reviewing ? "Close lesson" : "Save and exit").accessibilityIdentifier("reading.exit")
                 if stage == .results || reviewing {
                     Text(reviewing ? "Mistake review" : "Lesson results").font(.headline)
                     Spacer()
                 } else {
-                    ProgressView(value: Double(entry.picks.count), total: Double(max(1,items.count))).tint(.fern)
+                    LessonMeter(value: entry.picks.count, total: items.count)
                         .accessibilityLabel("Questions answered")
-                    Text("\(index + 1) of \(items.count)").font(.subheadline.monospacedDigit().weight(.semibold))
+                    Text("\(index + 1)/\(items.count)").font(.system(.headline, design: .rounded).weight(.heavy))
                 }
             }.foregroundStyle(Color.pine).padding(.horizontal, 12)
             if items.count != entry.ids.count || items.isEmpty {
@@ -45,7 +46,7 @@ struct FieldLesson: View {
             } else {
                 ScrollViewReader { reader in
                     ScrollView {
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 11) {
                             Color.clear.frame(height: 1).id("top")
                             if stage == .results { results } else { question(items[index]) }
                         }.padding(.horizontal, 22).padding(.bottom, 12)
@@ -54,21 +55,23 @@ struct FieldLesson: View {
                         headingFocused = true
                     }
                 }
-                footer.padding(.horizontal, 22).padding(.vertical, 8)
+                if stage != .question { footer.padding(.horizontal, 22).padding(.vertical, 8) }
             }
         }.background(Color.white).foregroundStyle(Color.ink)
     }
     @ViewBuilder private func question(_ item: Item) -> some View {
-        HStack(spacing: 10) {
-            Guide(name: entry.subject.guide, size: 58).id(stage)
-            Text(entry.subject.rawValue).font(.subheadline.weight(.semibold)).foregroundStyle(Color.pine)
-            Spacer()
+        HStack(spacing: 12) {
+            if !type.isAccessibilitySize { Guide(name: entry.subject.guide, size: 54).id(stage) }
+            VStack(alignment: .leading, spacing: 4) {
+                Text(entry.subject.rawValue).font(.system(.subheadline, design: .rounded).bold()).foregroundStyle(Color.pine)
+                Text(item.topic).font(.system(.title2, design: .rounded).weight(.heavy)).accessibilityAddTraits(.isHeader)
+                    .accessibilityFocused($headingFocused)
+            }
         }
-        FieldTitle(text: item.topic).accessibilityFocused($headingFocused)
-        Text(item.prompt)
-            .font(.body).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+        Text(item.prompt).font(.system(.body, design: .rounded).weight(.medium))
+            .lineSpacing(3).fixedSize(horizontal: false, vertical: true).padding(.vertical, 4)
         if stage == .question {
-            ForEach(item.choices) { choice in ChoiceRow(choice: choice) { answer(choice.key) } }
+            ForEach(item.choices) { choice in ChoiceRow(choice: choice) { answer(choice.key) }.accessibilityIdentifier("reading.choice.\(choice.key)") }
         } else if entry.picks.indices.contains(index) {
             AnswerPanel(item: item, pick: entry.picks[index], reviewing: reviewing)
                 .transition(still ? .identity : .opacity)
@@ -81,7 +84,7 @@ struct FieldLesson: View {
         let answeredIndex = index
         entry.picks.append(pick)
         if ended { store.finish(entry) } else { store.save(entry) }
-        withAnimation(still ? nil : .easeOut(duration: 0.16)) { stage = .feedback(answeredIndex) }
+        stage = .feedback(answeredIndex)
         UIAccessibility.post(notification: .announcement, argument: pick == items[answeredIndex].answer ? "Correct" : "Let’s look at that")
     }
 
@@ -116,13 +119,13 @@ struct FieldLesson: View {
     @ViewBuilder private var footer: some View {
         switch stage {
         case .question:
-            Button("Save and exit") { store.save(entry); close() }.frame(maxWidth: .infinity,minHeight: 48)
+            EmptyView()
         case .feedback:
-            TrailAction(label: ended ? "See results" : "Continue") { stage = ended ? .results : .question }
+            Button(ended ? "See results" : "Continue") { stage = ended ? .results : .question }.buttonStyle(ChunkyButtonStyle())
         case .review:
-            TrailAction(label: "Back to results", icon: "arrow.uturn.backward") { stage = .results }
+            Button("Back to results") { stage = .results }.buttonStyle(ChunkyButtonStyle())
         case .results:
-            TrailAction(label: "Done", icon: "checkmark", action: close)
+            Button("Done", action: close).buttonStyle(ChunkyButtonStyle())
         }
     }
 }

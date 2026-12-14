@@ -20,12 +20,13 @@ class ShieldActionExtension: ShieldActionDelegate {
         guard action == .primaryButtonPressed else { done(.close); return }
         let now = Date()
         var state = BlockState.load()
+        guard state.shouldShield(at: now) else { state.applyShields(at: now); done(.close); return }
         state.requestedAt = now
         // Repeated taps replace one notification instead of stacking several.
         let quiet = state.notifiedAt.map { now.timeIntervalSince($0) < 5 } ?? false
         if !quiet { state.notifiedAt = now }
         state.save()
-        guard !quiet else { done(.close); return }
+        guard !quiet, state.notificationsAllowed != false else { done(.close); return }
 
         let content = UNMutableNotificationContent()
         let questions = state.questionsPerUnlock == 1 ? "one question" : "\(state.questionsPerUnlock) questions"

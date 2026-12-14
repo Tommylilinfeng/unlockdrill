@@ -12,7 +12,7 @@ const fakeAccount = {
     : null,
 };
 const vite = await createServer({ plugins: [fakeAccount], server: { middlewareMode: true, hmr: false }, appType: 'custom', logLevel: 'silent' });
-const { mergeAccountData, readAccountData, syncProgress } = await vite.ssrLoadModule('/src/lib/progress.ts');
+const { mergeAccountData, readAccountData, saveProgress, syncProgress } = await vite.ssrLoadModule('/src/lib/progress.ts');
 await vite.close();
 
 /** A user_progress row behind a client whose reads and writes each take a turn, so unserialized writes would race. */
@@ -52,4 +52,40 @@ test('a failed account read never overwrites what is saved', async t => {
   await assert.rejects(readAccountData('native'));
   assert.equal(db.upserts, 0);
   assert.deepEqual(db.data, { native: { onboarded: true } });
+});
+
+test('a queued journal write is bound to the original account', async t => {
+  const db = account(t, {});
+  const write = mergeAccountData({ native: { onboarded: true } });
+  globalThis.fakeAccount = { id: 'u2', email: 'other@example.test' };
+  assert.equal(await write, false);
+  assert.equal(db.upserts, 0);
+});
+
+test('switching accounts while reading cannot move a journal or progress', async t => {
+  const db = account(t, { native: { onboarded: true }, answers: [] });
+  let stored = false;
+  globalThis.localStorage.setItem = () => { stored = true; };
+  const write = mergeAccountData({ answers: [] });
+  const read = assert.rejects(readAccountData('native'));
+  const sync = syncProgress();
+  await Promise.resolve();
+  globalThis.fakeAccount = null;
+  await Promise.all([read, sync]);
+  assert.equal(await write, false);
+  assert.equal(stored, false);
+  assert.equal(db.upserts, 0);
+});
+
+test('a pending debounced save cannot run under the next account', async t => {
+  account(t, {});
+  let flush;
+  let reads = 0;
+  globalThis.window = { clearTimeout() {}, setTimeout(fn) { flush = fn; return 1; } };
+  globalThis.localStorage.getItem = () => { reads++; return null; };
+  t.after(() => { delete globalThis.window; });
+  saveProgress({ answers: [], referral: 'first', diagnostic: null });
+  globalThis.fakeAccount = { id: 'u2', email: 'other@example.test' };
+  flush();
+  assert.equal(reads, 0);
 });

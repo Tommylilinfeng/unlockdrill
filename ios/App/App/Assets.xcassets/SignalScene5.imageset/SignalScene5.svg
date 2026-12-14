@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320">
+<defs><linearGradient id="sky" x1="0%" x2="0%" y1="0%" y2="100%"><stop offset="0" stop-color="#332B62"/><stop offset="1" stop-color="#9B5EB8"/></linearGradient></defs>
+<rect x="0" y="0" width="640" height="320" fill="url(#sky)" rx="0"/>
+<g transform="translate(0 52) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(32 83) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(64 62) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(96 103) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(128 92) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(160 143) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(192 142) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(224 89) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(256 98) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(288 55) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(320 74) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(352 155) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(384 70) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(416 161) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(448 86) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(480 73) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(512 122) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(544 119) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(576 64) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(608 71) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(640 140) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(672 157) rotate(0) scale(0.48)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<ellipse cx="0" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="0" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="92" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="92" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="184" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="184" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="276" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="276" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="368" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="368" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="460" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="460" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="552" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="552" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<ellipse cx="644" cy="-6" rx="72" ry="64" fill="#FFBF40"/>
+<ellipse cx="644" cy="-9" rx="72" ry="61" fill="#DD4A5D"/>
+<path d="M0 0q-148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M26 0q-148 107 0 251" fill="none" stroke="#A9375C" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M52 0q-148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M78 0q-148 107 0 251" fill="none" stroke="#A9375C" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M104 0q-148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M615 0q148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M589 0q148 107 0 251" fill="none" stroke="#A9375C" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M563 0q148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M537 0q148 107 0 251" fill="none" stroke="#A9375C" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M511 0q148 107 0 251" fill="none" stroke="#DB4662" stroke-width="54" stroke-linecap="round" stroke-linejoin="round"/>
+<g transform="translate(286 7) rotate(0) scale(0.72)">
+<path d="M9 9Q48 27 87 9V41Q87 71 48 88Q9 71 9 41Z" fill="#E28A24"/>
+<path d="M9 6Q48 24 87 6V37Q87 67 48 83Q9 67 9 37Z" fill="#FFBF40"/>
+<ellipse cx="30" cy="37" rx="8" ry="6" fill="#23385E"/>
+<ellipse cx="66" cy="37" rx="8" ry="6" fill="#23385E"/>
+<path d="M28 53Q48 61 68 53Q48 83 28 53" fill="#23385E"/>
+<ellipse cx="48" cy="65" rx="9" ry="3" fill="#DD4A5D"/>
+<g transform="translate(78 17) rotate(0) scale(1)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFFFFF"/>
+</g>
+</g>
+<rect x="0" y="238" width="640" height="21" fill="#AF6038" rx="0"/>
+<ellipse cx="10" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="44" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="78" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="112" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="146" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="180" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="214" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="248" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="282" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="316" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="350" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="384" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="418" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="452" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="486" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="520" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="554" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="588" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="622" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<ellipse cx="656" cy="247" rx="7" ry="7" fill="#FFF4CF"/>
+<rect x="0" y="256" width="640" height="64" fill="#CE8155" rx="0"/>
+<rect x="0" y="256" width="640" height="8" fill="#ECA165" rx="0"/>
+<rect x="0" y="266" width="640" height="21" fill="#ECA165" rx="0"/>
+<rect x="0" y="266" width="640" height="3" fill="#FEC582" rx="0"/>
+<rect x="0" y="266" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="35" y="273" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="98" y="275" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="188" y="266" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="223" y="273" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="286" y="275" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="376" y="266" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="411" y="273" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="474" y="275" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="564" y="266" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="599" y="273" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="662" y="275" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="0" y="290" width="640" height="21" fill="#ECA165" rx="0"/>
+<rect x="0" y="290" width="640" height="3" fill="#FEC582" rx="0"/>
+<rect x="103" y="290" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="138" y="297" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="201" y="299" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="291" y="290" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="326" y="297" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="389" y="299" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="479" y="290" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="514" y="297" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="577" y="299" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="667" y="290" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="702" y="297" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="765" y="299" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="0" y="314" width="640" height="21" fill="#ECA165" rx="0"/>
+<rect x="0" y="314" width="640" height="3" fill="#FEC582" rx="0"/>
+<rect x="0" y="314" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="35" y="321" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="98" y="323" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="188" y="314" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="223" y="321" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="286" y="323" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="376" y="314" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="411" y="321" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="474" y="323" width="13" height="3" fill="#FEC582" rx="2"/>
+<rect x="564" y="314" width="4" height="21" fill="#CE8155" rx="0"/>
+<rect x="599" y="321" width="60" height="3" fill="#FEC582" rx="1"/>
+<rect x="662" y="323" width="13" height="3" fill="#FEC582" rx="2"/>
+</svg>

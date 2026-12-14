@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp6_5-Car">
+<path d="M10 55L25 29Q29 21 39 21H57Q65 21 72 36L86 53V67H10Z" fill="#B62E3B"/>
+<path d="M24 46L32 31Q34 28 43 28H56Q61 28 68 46Z" fill="#82D7E3"/>
+<rect x="45" y="26" width="6" height="23" rx="2" fill="#B62E3B"/>
+<rect x="7" y="45" width="82" height="24" rx="8" fill="#F55243"/>
+<rect x="77" y="49" width="12" height="8" rx="4" fill="#FFEA8C"/>
+<circle cx="26" cy="67" r="12" fill="#194D40"/>
+<circle cx="26" cy="67" r="6" fill="#8ED9B2"/>
+<circle cx="70" cy="67" r="12" fill="#194D40"/>
+<circle cx="70" cy="67" r="6" fill="#8ED9B2"/>
+</g>
+</svg>

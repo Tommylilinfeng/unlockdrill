@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="216" height="208" viewBox="0 0 216 208">
+<ellipse cx="114" cy="96" rx="82" ry="82" fill="#DED7FF"/>
+<ellipse cx="61" cy="97" rx="37" ry="37" fill="#FFF4CF"/>
+<ellipse cx="110" cy="161" rx="99" ry="19" fill="#BBB6F1"/>
+<ellipse cx="105" cy="157" rx="86" ry="24" fill="#117C88"/>
+<ellipse cx="105" cy="148" rx="86" ry="23" fill="#6FD198"/>
+<g transform="translate(151 135) rotate(0) scale(0.78)">
+<path d="M-31 0L0 -130L31 0M-21 -24L15 -56L-10 -85L9 -99M21 -24L-15 -56L10 -85L-9 -99" fill="none" stroke="#23385E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-35 0L35 0" fill="none" stroke="#23385E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<ellipse cx="0" cy="-134" rx="10" ry="10" fill="#DD4A5D"/>
+<ellipse cx="-2" cy="-137" rx="4" ry="4" fill="#FFF4CF"/>
+<g transform="translate(0 -134) rotate(0) scale(-1)">
+<path d="M18 -14q13 14 0 28" fill="none" stroke="#FFBF40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(0 -134) rotate(0) scale(-1)">
+<path d="M28 -14q13 14 0 28" fill="none" stroke="#FFBF40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(0 -134) rotate(0) scale(1)">
+<path d="M18 -14q13 14 0 28" fill="none" stroke="#FFBF40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g transform="translate(0 -134) rotate(0) scale(1)">
+<path d="M28 -14q13 14 0 28" fill="none" stroke="#FFBF40" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+</g>
+<ellipse cx="31" cy="134" rx="11" ry="11" fill="#6FCA83"/>
+<ellipse cx="39" cy="139.0488259088474" rx="11" ry="11" fill="#44AA76"/>
+<ellipse cx="47" cy="139.4557845609541" rx="11" ry="11" fill="#6FCA83"/>
+<ellipse cx="55" cy="134.8467200483592" rx="11" ry="11" fill="#44AA76"/>
+<ellipse cx="63" cy="129.45918502815243" rx="11" ry="11" fill="#6FCA83"/>
+<ellipse cx="71" cy="128.24645435202117" rx="11" ry="11" fill="#44AA76"/>
+<g transform="translate(56 49) rotate(0) scale(0.9)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<g transform="translate(83 27) rotate(0) scale(0.65)">
+<path d="M0 -12Q1 -2 10 0Q1 2 0 12Q-1 2 -10 0Q-1 -2 0 -12" fill="#FFBF40"/>
+</g>
+<rect x="61" y="184" width="64" height="5" fill="#BEDBE7" rx="3"/>
+<rect x="122" y="193" width="34" height="5" fill="#BEDBE7" rx="2"/>
+</svg>

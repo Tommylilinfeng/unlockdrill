@@ -1,0 +1,8 @@
+## Question and evidence
+Can a learner see where to start, find a skill, continue a partial attempt and get back to a previous mistake? The public [home screen article](https://blog.duolingo.com/new-duolingo-home-screen-design/) illustrates a sequence of circular levels with characters beside the path. The [review walkthrough](https://blog.duolingo.com/how-to-review-lessons-on-duolingo/) shows access to earlier material through the course header. We use those interaction patterns with original harbor illustrations, optional individual lessons and actual notebook state. Three independent critiques of previous iPhone captures flagged a weak next action, below-fold teaching and ambiguous completed and resume labels.
+
+## Implementation
+Use the existing SwiftUI target and local bank. Derive state by ordered question IDs, ignore empty and stale checkpoints for recommendations, count distinct completed lessons and keep genuine partial replays. Old two-question Math attempts live separately. Make the first stop reachable with one tap. The unit index and chest open real lesson information and worked rules. Give tappable controls text labels, provide a reading order independent of map geometry, and respect reduced motion. Math uses Check to commit one response. Original pairs keep their one-tap behavior. No rating or learning-gain inference.
+
+## Verification plan
+Compare the original path with the installed map at default size, exercise the accessible layout on the compact device, inspect the real sat-m-001 question in its lesson, and test a deliberate miss through results, retry and journal. Distinguish Simulator observations and automated model tests from real hardware behavior.

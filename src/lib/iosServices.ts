@@ -1,7 +1,7 @@
 // The installed app uses the same WKWebView origin as the earlier Capacitor build.
 // SwiftUI owns the visible screens. Only account operations and legacy data cross here.
 import { currentAccount, requestPasswordReset, signIn, signOut, signUp, supabase } from './account';
-import { adoptGuestProgress, mergeAccountData, readAccountData, syncProgress } from './progress';
+import { adoptGuestProgress, loadProgress, mergeAccountData, readAccountData, syncProgress } from './progress';
 
 function stored(key: string) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -10,10 +10,24 @@ function parsed(key: string) {
   try { return JSON.parse(stored(key) ?? 'null'); } catch { return null; }
 }
 
+// Bound read-only restoration. A timeout is never treated as an empty journal.
+async function restore<T>(pending: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([pending, new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Restore timed out.')), 8000);
+    })]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 const service = {
   async state() {
     const client = supabase();
-    const session = client ? (await client.auth.getSession()).data.session : null;
+    const result = client ? await restore(client.auth.getSession()) : null;
+    if (result?.error) throw result.error;
+    const session = result?.data.session ?? null;
     return {
       configured: Boolean(client),
       email: session?.user.email ?? null,
@@ -29,19 +43,23 @@ const service = {
     const result = register ? await signUp('', email, password) : await signIn(email, password);
     if (result.ok && result.account) {
       adoptGuestProgress(result.account.email);
-      await syncProgress();
+      // Native history has its own restore. Only migrate existing web work, off the login path.
+      const local = loadProgress();
+      if (local.answers.length || local.diagnostic || local.referral) void syncProgress().catch(() => {});
     }
     return result;
   },
   /** The native journal lives under `native` in the account's user_progress row. */
-  async loadJournal() {
+  async loadJournal(owner: string) {
+    if (!owner || currentAccount()?.id !== owner) return { ok: false, journal: null };
     try {
-      return { ok: true, journal: await readAccountData('native') };
+      return { ok: true, journal: await restore(readAccountData('native')) };
     } catch {
       return { ok: false, journal: null };
     }
   },
-  async saveJournal(journal: unknown) {
+  async saveJournal(journal: unknown, owner: string) {
+    if (!owner || currentAccount()?.id !== owner) return { ok: false };
     return { ok: await mergeAccountData({ native: journal }) };
   },
   /** App Store 5.1.1(v): deletion starts in the app. Needs public.delete_own_account() from supabase/schema.sql. */
@@ -57,8 +75,10 @@ const service = {
     return requestPasswordReset(email);
   },
   async logout() {
-    await signOut();
-    return currentAccount() === null;
+    const client = supabase();
+    if (!client) return false;
+    const { error } = await client.auth.signOut({ scope: 'local' });
+    return !error && currentAccount() === null;
   },
 };
 Object.assign(window, { unlockDrillService: service });

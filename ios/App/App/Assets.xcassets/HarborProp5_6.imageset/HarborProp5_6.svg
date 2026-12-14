@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" viewBox="0 0 96 96">
+<g id="HarborProp5_6-Parade">
+<g transform="rotate(-10 48 48)">
+<path d="M23 13Q42 5 57 15T86 15L78 53Q63 59 50 52T24 50Z" fill="#B62E3B"/>
+<path d="M23 13Q42 5 57 15T86 15L78 46Q63 52 50 45T24 43Z" fill="#F55243"/>
+<g transform="translate(49 30) scale(0.48)">
+<path d="M0 -27L8 -10 28 -7 14 6 17 26 0 16 -18 24 -14 5 -27 -9 -8 -11Z" fill="#FFEA8C"/>
+</g>
+<path d="M22 12V84" stroke="#92512E" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="22" cy="11" r="7" fill="#FFC849"/>
+</g>
+</g>
+</svg>

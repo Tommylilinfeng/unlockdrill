@@ -8,17 +8,20 @@ extension Notification.Name {
     static let unlockDrillAsk = Notification.Name("unlockdrill.ask")
 }
 
-/// Opens the question when the shield's notification is tapped, however long ago it arrived.
+/// The shield has already saved the request, including on a cold launch.
 final class QuestionNotifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = QuestionNotifications()
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
         if response.notification.request.identifier == BlockShared.notification {
-            // Saved first, so a cold launch finds the request even before the app's screens exist.
-            var state = BlockState.load()
-            state.requestedAt = Date()
-            state.save()
+            var pending = BlockState.load()
+            let now = Date()
+            if pending.hasSelection && pending.hasPendingRequest(at: now, fromNotification: true) {
+                // Persist an accepted tap so a cold start can pick it up before the observer is attached.
+                pending.requestedAt = now
+                pending.save()
+            }
             DispatchQueue.main.async { NotificationCenter.default.post(name: .unlockDrillAsk, object: nil) }
         }
         completionHandler()
@@ -39,13 +42,18 @@ final class QuestionNotifications: NSObject, UNUserNotificationCenterDelegate {
 @MainActor
 final class BlockStore: ObservableObject {
     @Published private(set) var state = BlockState.load()
-    @Published private(set) var authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+    @Published private(set) var authorized = false
+    @Published private(set) var denied = false
+    private var refreshedAt: Date?
+    private lazy var center = DeviceActivityCenter()
     @Published var asking = false
     @Published var notice = ""
-    private let center = DeviceActivityCenter()
     private var observer: NSObjectProtocol?
 
     init() {
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewWelcome { state = BlockState(); return }
+        #endif
         observer = NotificationCenter.default.addObserver(forName: .unlockDrillAsk, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.refresh(forceAsk: true) }
         }
@@ -53,23 +61,59 @@ final class BlockStore: ObservableObject {
 
     private func update(_ change: (inout BlockState) -> Void) {
         // The shield and monitor extensions write here too, so never start from a stale in-memory copy.
-        var next = BlockState.load()
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewWelcome { return }
+        #endif
+        let saved = BlockState.load()
+        var next = saved
         change(&next)
-        next.save()
-        state = next
+        if !next.shouldShield() { next.requestedAt = nil }
+        if next != saved { next.save() }
+        if next != state { state = next }
         next.applyShields()
     }
 
     var notificationsOff: Bool { state.notificationsAllowed == false }
 
-    /// Called at launch, whenever UnlockDrill comes to the front, and when the question notification is tapped.
+    func foreground() {
+        // No device monitors or permission lookup on the first frame of a fresh, unconfigured install.
+        if state.enabled || state.hasSelection || state.requestedAt != nil || refreshedAt != nil { refresh() }
+    }
+
+    /// Reconcile when returning to an active setup or receiving a question notification.
     func refresh(forceAsk: Bool = false) {
-        authorized = AuthorizationCenter.shared.authorizationStatus == .approved
-        update { $0.expire() }
-        syncMonitors()
-        let recent = state.requestedAt.map { Date().timeIntervalSince($0) < 10 * 60 } ?? false
-        if (forceAsk || recent), state.enabled, state.hasSelection, !state.isUnlocked() { asking = true }
-        Task { await checkNotifications() }
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewWelcome { return }
+        #endif
+        let now = Date()
+        let next = BlockState.load()
+        let access = AuthorizationCenter.shared.authorizationStatus
+        let approved = access == .approved
+        if !forceAsk, let refreshedAt, now.timeIntervalSince(refreshedAt) < 0.25,
+           next == state, approved == authorized, (access == .denied) == denied { return }
+        let initial = refreshedAt == nil
+        refreshedAt = now
+        if authorized != approved { authorized = approved }
+        if denied != (access == .denied) { denied = access == .denied }
+        let revoked = denied && (next.enabled || next.hasSelection)
+        if revoked || next.enabled || state.enabled || next.requestedAt != nil {
+            update {
+                $0.expire(at: now)
+                if revoked {
+                    $0.enabled = false
+                    $0.selection = FamilyActivitySelection()
+                }
+                if !$0.hasPendingRequest(at: now, fromNotification: true) { $0.requestedAt = nil }
+            }
+            if revoked { center.stopMonitoring(); clearAlerts() }
+            else { syncMonitors() }
+            if state.enabled { Task { await checkNotifications() } }
+        } else if initial {
+            // Clear any stale shield left by an interrupted shutdown, without starting DeviceActivity.
+            next.applyShields()
+        }
+        let pending = state.hasSelection && state.hasPendingRequest(at: now, fromNotification: forceAsk || asking) && !denied
+        if asking != pending { asking = pending }
     }
 
     private func checkNotifications() async {
@@ -79,13 +123,18 @@ final class BlockStore: ObservableObject {
     }
 
     func requestAccess() async {
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewWelcome { notice = "Use your iPhone to allow Screen Time access."; return }
+        #endif
         notice = ""
         do {
             try await AuthorizationCenter.shared.requestAuthorization(for: .individual)
         } catch {
             notice = "Screen Time access wasn’t turned on. You can try again, or keep practicing without blocking."
         }
-        authorized = AuthorizationCenter.shared.authorizationStatus == .approved
+        let access = AuthorizationCenter.shared.authorizationStatus
+        authorized = access == .approved
+        denied = access == .denied
     }
 
     func choose(_ selection: FamilyActivitySelection) {
@@ -94,12 +143,17 @@ final class BlockStore: ObservableObject {
     }
 
     func setEnabled(_ on: Bool) async {
+        #if DEBUG && targetEnvironment(simulator)
+        if TrailStore.previewWelcome { return }
+        #endif
         guard !on || (authorized && state.hasSelection) else { return }
         if on {
             // The shield can only hand someone a question through a notification. Blocking works without it.
             _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             await checkNotifications()
+            guard AuthorizationCenter.shared.authorizationStatus == .approved, state.hasSelection else { refresh(); return }
         }
+        if !on { clearAlerts() }
         update { $0.enabled = on; $0.unlockedUntil = nil; $0.pausedUntil = nil; $0.requestedAt = nil }
         // Stopping a schedule wakes the monitor extension, so it must already see the saved state.
         center.stopMonitoring()
@@ -144,12 +198,18 @@ final class BlockStore: ObservableObject {
         let until = Date().addingTimeInterval(TimeInterval(state.windowMinutes * 60))
         update { $0.unlockedUntil = until; $0.requestedAt = nil; $0.nextQuestion = nextQuestion }
         schedule(BlockShared.unlockWindow, until: until)
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [BlockShared.notification])
+        clearAlerts()
+    }
+
+    private func clearAlerts() {
+        let notifications = UNUserNotificationCenter.current()
+        notifications.removeDeliveredNotifications(withIdentifiers: [BlockShared.notification])
+        notifications.removePendingNotificationRequests(withIdentifiers: [BlockShared.notification])
         asking = false
     }
 
     func notNow() {
-        asking = false
+        clearAlerts()
         update { $0.requestedAt = nil }
     }
 
@@ -159,6 +219,7 @@ final class BlockStore: ObservableObject {
         // DeviceActivity needs at least 15 minutes.
         let until = max(until, Date().addingTimeInterval(15 * 60))
         update { $0.pausedUntil = until; $0.requestedAt = nil }
+        clearAlerts()
         schedule(BlockShared.pause, until: until)
     }
 
