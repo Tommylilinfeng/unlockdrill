@@ -9,7 +9,7 @@ extension BlockStore {
         let ask = state.questionsPerUnlock == 1 ? "one question" : "\(state.questionsPerUnlock) questions"
         if !state.enabled { return "Off. Nothing is blocked." }
         if let until = state.pausedUntil, state.isPaused() { return "Paused until \(BlockStore.moment(until))." }
-        if let until = state.unlockedUntil, state.isUnlocked() { return "Open until \(time(until)), then blocked again." }
+        if let until = state.unlockedUntil, state.isUnlocked() { return "Unlocked until \(time(until))." }
         guard state.scheduled else { return "On. Opening a chosen app asks for \(ask) first." }
         if let end = state.activeSchedules.compactMap({ $0.end(containing: now) }).max() {
             return "Blocking now, until \(BlockStore.moment(end))."
@@ -59,14 +59,62 @@ struct BlockSettings: View {
     @State private var editing: ScheduleDraft?
     @State private var pauseUntil = Date().addingTimeInterval(2 * 3600)
 
+    @State private var requesting = false
+
     var body: some View {
+        Group {
+            if blocker.authorized || blocker.state.enabled { controls }
+            else { introduction }
+        }.navigationTitle("App blocking").navigationBarTitleDisplayMode(.inline).tint(.fern)
+            .onAppear { blocker.refresh() }
+    }
+
+    private var introduction: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    GuideSays(guide: "Pip", line: "You choose which apps. I’ll bring the questions!")
+                    WelcomeTitle(text: "Take a practice break")
+                    if blocker.denied {
+                        Label("Screen Time access is off. In iPhone Settings → Screen Time, allow UnlockDrill and choose your apps again.", systemImage: "info.circle.fill")
+                            .font(.callout.weight(.semibold)).foregroundStyle(Color.pine)
+                    }
+                    if !blocker.notice.isEmpty { FieldError(text: blocker.notice) }
+                    BlockingGuide(minutes: blocker.state.windowMinutes)
+                }.padding(20)
+            }
+            Button(requesting ? "One moment…" : "Allow Screen Time access") {
+                guard !requesting else { return }
+                requesting = true
+                Task { await blocker.requestAccess(); requesting = false }
+            }.buttonStyle(ChunkyButtonStyle()).disabled(requesting)
+                .accessibilityIdentifier("blocking.allow")
+                .padding(.horizontal, 20).padding(.vertical, 12)
+        }.frame(maxWidth: 560).frame(maxWidth: .infinity).foregroundStyle(Color.ink)
+            .background(Color.white.ignoresSafeArea())
+    }
+
+    private var controls: some View {
         List {
             Section {
-                Text("Pick the apps that pull you in, and when they should ask. Opening one then asks for one SAT question first. Answer it or skip it, and those apps open for the time you choose.")
-                    .foregroundStyle(Color.quietInk)
-            }
+                HStack(spacing: 12) {
+                    Stamp(name: blocker.state.shouldShield() ? "PathShield" : "PathUnlock", size: 52)
+                    Text(blocker.status).font(.system(.headline, design: .rounded).weight(.bold)).foregroundStyle(Color.pine)
+                }
+                Toggle("Block these apps", isOn: Binding(get: { blocker.state.enabled },
+                    set: { on in Task { await blocker.setEnabled(on) } }))
+                    .tint(.fern).disabled(!blocker.state.enabled && (!blocker.authorized || !blocker.state.hasSelection))
+                if !blocker.state.enabled {
+                    Text("For Instagram alone, expand its category and choose just Instagram. Check your hours below before turning on blocking.")
+                        .font(.system(.subheadline, design: .rounded)).foregroundStyle(Color.ink)
+                }
+            }.listRowBackground(Color.seaFoam)
+            if blocker.state.enabled { pauseSection }
             if !blocker.authorized {
                 Section {
+                    if blocker.denied {
+                        Text("Screen Time access is off. On your iPhone, open Settings → Screen Time, allow UnlockDrill, then choose your apps again.")
+                    }
                     Button { Task { await blocker.requestAccess() } } label: { Label("Allow Screen Time access", systemImage: "hourglass") }
                 } footer: {
                     Text("Apple asks for your permission. UnlockDrill gets private tokens for the apps you pick, never their names or how you use them. You can turn access off anytime in iPhone Settings › Screen Time.")
@@ -82,11 +130,6 @@ struct BlockSettings: View {
                     ForEach(Array(picked.categoryTokens), id: \.self) { Label($0) }
                     ForEach(Array(picked.webDomainTokens), id: \.self) { Label($0) }
                 }
-                Section {
-                    Toggle("Block these apps", isOn: Binding(get: { blocker.state.enabled },
-                                                            set: { on in Task { await blocker.setEnabled(on) } }))
-                        .tint(.fern).disabled(!blocker.state.hasSelection)
-                } footer: { Text(blocker.status) }
                 if blocker.state.enabled && blocker.notificationsOff {
                     Section {
                         Label("Notifications are off, so the shield can’t send your question. Open UnlockDrill yourself after tapping the shield, or turn notifications on.", systemImage: "bell.slash")
@@ -109,14 +152,11 @@ struct BlockSettings: View {
                 } header: { Text("Unlocking") } footer: {
                     Text("Skip stays available on every question, and any answer counts, right or wrong.")
                 }
-                if blocker.state.enabled { pauseSection }
             }
             if !blocker.notice.isEmpty { Section { Text(blocker.notice) } }
         }
-        .navigationTitle("App blocking").tint(.fern)
         .familyActivityPicker(isPresented: $picking, selection: $selection)
-        .onChange(of: selection) { blocker.choose($0) }
-        .onAppear { blocker.refresh() }
+        .onChange(of: selection) { if $0 != blocker.state.selection { blocker.choose($0) } }
         .sheet(item: $editing) { draft in
             ScheduleEditor(schedule: draft.schedule, isNew: draft.isNew,
                            save: { blocker.save($0) }, delete: { blocker.delete($0) })
@@ -332,6 +372,8 @@ struct UnlockQuestion: View {
                     .accessibilityLabel("Not now, keep apps blocked")
                 Text(total > 1 ? "Question \(asked + 1) of \(total)" : "One question, then your apps").font(.headline)
                 Spacer()
+                Button("Pause 1h") { blocker.pause(minutes: 60) }.frame(minHeight: 44)
+                    .accessibilityLabel("Pause blocking for an hour")
             }.foregroundStyle(Color.pine).padding(.horizontal, 12)
             if total > 1 {
                 ProgressView(value: Double(asked + (pick == nil ? 0 : 1)), total: Double(total)).tint(.fern)
@@ -361,15 +403,15 @@ struct UnlockQuestion: View {
             }
             VStack(spacing: 4) {
                 if item == nil || (pick != nil && lastOne) {
-                    TrailAction(label: "Open my apps for \(minutes)", icon: "lock.open") { open() }
+                    TrailAction(label: "Unlock apps for \(minutes)", icon: "lock.open") { open() }
                 } else if pick != nil {
                     TrailAction(label: "Next question") {
                         withAnimation(still ? nil : .easeInOut(duration: 0.18)) { pick = nil; asked += 1 }
                         headingFocused = true
                     }
-                    Button("Skip and open my apps") { open() }.frame(maxWidth: .infinity, minHeight: 44)
+                    Button("Skip and unlock apps") { open() }.frame(maxWidth: .infinity, minHeight: 44)
                 } else {
-                    Button("Skip and open my apps") { open() }.frame(maxWidth: .infinity, minHeight: 48)
+                    Button("Skip and unlock apps") { open() }.frame(maxWidth: .infinity, minHeight: 48)
                 }
             }.padding(.horizontal, 22).padding(.vertical, 8)
         }.background(Color.white.ignoresSafeArea()).foregroundStyle(Color.ink)

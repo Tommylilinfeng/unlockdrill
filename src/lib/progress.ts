@@ -54,9 +54,12 @@ export function saveProgress(p: Progress): void {
 
 let pushTimer: number | undefined;
 function schedulePush(): void {
-  if (!currentAccount()) return;
+  const owner = currentAccount()?.id;
+  if (!owner) return;
   window.clearTimeout(pushTimer);
-  pushTimer = window.setTimeout(() => { void pushProgress(); }, 600);
+  pushTimer = window.setTimeout(() => {
+    if (currentAccount()?.id === owner) void pushProgress();
+  }, 600);
 }
 
 async function pushProgress(): Promise<void> {
@@ -70,12 +73,12 @@ let writes: Promise<unknown> = Promise.resolve();
  * iPhone app writes `native`, so each read-merge-write keeps the other's keys. Writes run one at a time.
  */
 export function mergeAccountData(patch: Record<string, unknown>): Promise<boolean> {
+  const a = currentAccount();
   const run = writes.then(async () => {
-    const a = currentAccount();
     const sb = supabase();
-    if (!a || !sb) return false;
+    if (!a || !sb || currentAccount()?.id !== a.id) return false;
     const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
-    if (error) return false;
+    if (error || currentAccount()?.id !== a.id) return false;
     const merged = { ...((data?.data ?? {}) as Record<string, unknown>), ...patch };
     const saved = await sb.from('user_progress').upsert({ user_id: a.id, name: a.name || null, data: merged, updated_at: new Date().toISOString() });
     return !saved.error;
@@ -92,6 +95,7 @@ export async function readAccountData(key: string): Promise<unknown> {
   if (!a || !sb) throw new Error('Not signed in.');
   const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
   if (error) throw error;
+  if (currentAccount()?.id !== a.id) throw new Error('The account changed during the read.');
   return ((data?.data ?? {}) as Record<string, unknown>)[key] ?? null;
 }
 
@@ -102,7 +106,7 @@ export async function syncProgress(): Promise<void> {
   if (!a || !sb) return;
   const { data, error } = await sb.from('user_progress').select('data').eq('user_id', a.id).maybeSingle();
   // A failed read must not push this device's copy over the saved one.
-  if (error) return;
+  if (error || currentAccount()?.id !== a.id) return;
   const remote = (data?.data ?? null) as Partial<Progress> | null;
   const local = loadProgress();
   if (remote) {

@@ -4,7 +4,7 @@ import Capacitor
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
-    private let accountBridge = CAPBridgeViewController()
+    private lazy var accountBridge = CAPBridgeViewController()
 
     func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
@@ -18,8 +18,12 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
             return
         }
         #endif
-        accountBridge.loadViewIfNeeded()
-        store.web = accountBridge.webView
+        // SwiftUI owns the window. Only instantiate the hidden account bridge after presenting it.
+        store.startBridge = { [weak self] in
+            guard let self else { return nil }
+            self.accountBridge.loadViewIfNeeded()
+            return self.accountBridge.webView
+        }
         window?.rootViewController = UIHostingController(rootView: FieldHome(store: store, blocker: BlockStore()))
         window?.makeKeyAndVisible()
 

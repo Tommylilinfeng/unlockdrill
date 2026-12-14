@@ -511,13 +511,8 @@ private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerD
     @Published private(set) var playing = false
     @Published private(set) var speaker: String?
     private var followUp: (String, String)?
-    private let speech = AVSpeechSynthesizer()
+    private var speech: AVSpeechSynthesizer?
     private var current: AVSpeechUtterance?
-
-    override init() {
-        super.init()
-        speech.delegate = self
-    }
 
     func toggle(_ line: String, as speaker: String) {
         if playing { stop(); return }
@@ -528,7 +523,11 @@ private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerD
         text.rate = 0.46
         current = text
         playing = true
-        speech.speak(text)
+        if speech == nil {
+            speech = AVSpeechSynthesizer()
+            speech?.delegate = self
+        }
+        speech?.speak(text)
     }
 
     func converse(_ question: String, _ first: String, _ reply: String, _ second: String) {
@@ -540,7 +539,7 @@ private final class StoryVoice: NSObject, ObservableObject, AVSpeechSynthesizerD
         current = nil
         speaker = nil
         followUp = nil
-        speech.stopSpeaking(at: .immediate)
+        speech?.stopSpeaking(at: .immediate)
         playing = false
     }
 
@@ -805,7 +804,7 @@ private extension StoryLesson {
 }
 
 /// Tail and border use the same path. The tail fits in the gap beside the speaker.
-private struct Bubble: Shape {
+struct Bubble: Shape {
     let left: Bool
     let tail: Bool
     func path(in rect: CGRect) -> Path {

@@ -151,7 +151,18 @@ struct BlockState: Codable, Equatable {
     }
 
     func shouldShield(at now: Date = Date()) -> Bool {
-        enabled && hasSelection && inBlockTime(at: now) && !isUnlocked(at: now) && !isPaused(at: now)
+        hasSelection && inBlockingWindow(at: now)
+    }
+
+    func inBlockingWindow(at now: Date) -> Bool {
+        enabled && inBlockTime(at: now) && !isUnlocked(at: now) && !isPaused(at: now)
+    }
+
+    /// Opening by hand has a ten-minute window. A notification can resume only a still-pending request.
+    func hasPendingRequest(at now: Date = Date(), fromNotification: Bool = false) -> Bool {
+        guard let requestedAt, inBlockingWindow(at: now), inBlockTime(at: requestedAt) else { return false }
+        let age = now.timeIntervalSince(requestedAt)
+        return age >= 0 && (fromNotification || age < 10 * 60)
     }
 
     /// Drops windows that have ended. `slack` lets the monitor extension treat an interval that ends now as over.

@@ -213,10 +213,11 @@ struct CourseJournal: View {
                         .foregroundStyle(Color.quietInk).multilineTextAlignment(.center)
                     Button("Go to practice", action: practice).buttonStyle(ChunkyButtonStyle())
                 }
+                let lessons = store.lessons(.math) + store.lessons(.reading)
                 ForEach(store.book.finished) { entry in
                     Button { open(LessonVisit(entry: entry, reviewing: true)) } label: {
                         HStack(spacing: 12) {
-                            let lesson = store.lessons(entry.subject).first { $0.items.map(\.id) == entry.ids }
+                            let lesson = lessons.first { $0.subject == entry.subject && $0.items.map(\.id) == entry.ids }
                             Stamp(name: lesson?.artwork ?? entry.subject.badge, size: 46)
                             VStack(alignment: .leading, spacing: 3) {
                                 Text(lesson?.title ?? store.entries(entry).first?.topic ?? entry.subject.rawValue)

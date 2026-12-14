@@ -13,6 +13,16 @@ final class NotebookTests: XCTestCase {
      "oldScores":{"Math":"1 of 2"}}
     """#
 
+    func testSyncComparesWirePrecisionButKeepsAttemptIdentity() {
+        var local = Notebook()
+        local.finished = [Entry(subject: .math, ids: ["a"], date: Date(timeIntervalSince1970: 8.64))]
+        var server = local
+        server.finished[0].date = Date(timeIntervalSince1970: 8)
+        XCTAssertTrue(local.matchesServer(server))
+        server.finished[0].id = UUID()
+        XCTAssertFalse(local.matchesServer(server))
+    }
+
     func testSavedNotebookStillDecodesWithItsProgress() throws {
         let book = try JSONDecoder().decode(Notebook.self, from: Data(savedV1.utf8))
         XCTAssertTrue(book.onboarded)
